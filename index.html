@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="CV interactivo de Agustín Marinucci, CMO & Growth Marketer: un juego de plataformas con su recorrido profesional, en español e inglés.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Agustín Run · CV jugable de Agustín Marinucci">
+<meta property="og:description" content="CMO & Growth Marketer. Recorré diez años de carrera en un juego de plataformas.">
+<meta name="theme-color" content="#120f1f">
+<style>
+:root { color-scheme: dark; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>Agustín Run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Rubik:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-screen arcade cabinet. Canvas stage centered, HUD over it, touch pad under it on phones. Single committed dark look. */
+:root {
+  --ink: #120f1f;
+  --panel: #1d1933;
+  --panel-2: #262145;
+  --line: #3d3768;
+  --text: #f4efe2;
+  --muted: #aaa3c9;
+  --gold: #ffc94a;
+  --gold-deep: #8a5a00;
+  --teal: #3fd0c9;
+  --rose: #ff6b8b;
+  --display: "Silkscreen", "Courier New", monospace;
+  --body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--body);
+  box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.stage { container-type: inline-size; position: relative; width: 384px; aspect-ratio: 384 / 224; max-width: 100%; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 3px var(--line), 0 18px 60px rgba(0,0,0,.55); background: #000; }
+canvas#game { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* HUD */
+.hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--body); font-weight: 600; font-size: clamp(8px, 2.2cqi, 15px); }
+.hud-row { position: absolute; top: 2.2%; left: 2%; right: 2%; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.chip { background: rgba(18,15,31,.78); border: 2px solid rgba(244,239,226,.18); color: var(--text); padding: .35em .6em; border-radius: 4px; letter-spacing: .04em; white-space: nowrap; }
+.zone-chip b { color: var(--gold); font-weight: 600; }
+.hud-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.hud button { pointer-events: auto; font: inherit; cursor: pointer; color: var(--text); background: rgba(18,15,31,.78); border: 2px solid rgba(244,239,226,.18); padding: .35em .6em; border-radius: 4px; }
+.hud button:hover { border-color: var(--gold); }
+.hud button:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.count-egg { color: var(--gold); }
+.count-skill { color: var(--teal); }
+
+.toast { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -8px); opacity: 0; transition: opacity .25s, transform .25s; background: rgba(18,15,31,.9); border: 2px solid var(--gold); border-radius: 6px; padding: .55em .9em; max-width: 78%; text-align: center; font-family: var(--body); font-weight: 400; font-size: clamp(8px, 2.3cqi, 15px); line-height: 1.35; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast .t-kind { font-family: var(--display); font-size: .8em; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.toast .t-role { font-family: var(--body); font-weight: 600; font-size: 1.2em; color: var(--text); }
+.toast .t-org { color: var(--gold); font-weight: 500; }
+.toast .t-meta { color: var(--muted); font-size: .9em; }
+.toast.show { pointer-events: auto; }
+.toast .t-more { margin-top: .45em; font: inherit; font-weight: 600; font-size: .9em; cursor: pointer; color: #2a1a00; background: var(--gold); border: 0; border-radius: 4px; padding: .3em .7em; }
+.toast .t-more:hover { filter: brightness(1.08); }
+.card-meta { color: var(--gold) !important; font-weight: 500; font-size: 15px !important; margin-top: -6px !important; }
+
+/* Live CV: fills in beside the game as you play (wide screens only) */
+.play-row { display: flex; gap: 14px; align-items: flex-start; justify-content: center; width: 100%; }
+.cv-live { display: none; width: 290px; flex: none; box-sizing: border-box; background: var(--panel); border: 3px solid var(--line); border-radius: 6px; padding: 12px 12px 14px; overflow: hidden; flex-direction: column; gap: 10px; font-size: 13px; }
+@media (min-width: 1000px) and (min-height: 460px) { .cv-live { display: flex; } }
+.cl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cl-head b { font-family: var(--display); font-size: 14px; color: var(--gold); letter-spacing: .04em; }
+.cl-head span { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+.cl-bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; flex: none; }
+.cl-bar i { display: block; height: 100%; width: 0; background: var(--teal); transition: width .4s; }
+.cl-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+.cl-sec { flex: none; min-width: 0; }
+.cl-sec h4 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--teal); }
+.cl-list { display: flex; flex-direction: column; gap: 5px; }
+.cl-item { padding: 6px 8px; border-radius: 4px; background: var(--panel-2); line-height: 1.35; border: 0; text-align: left; font: inherit; color: var(--text); width: 100%; }
+button.cl-item { cursor: pointer; }
+button.cl-item:hover { outline: 1px solid var(--gold); }
+.cl-item b { display: block; font-weight: 600; }
+.cl-item span { color: var(--gold); }
+.cl-item small { display: block; color: var(--muted); font-size: 12px; }
+.cl-item.lock { color: var(--muted); background: repeating-linear-gradient(90deg, var(--panel-2) 0 6px, transparent 6px 9px); opacity: .7; font-family: var(--display); font-size: 11px; letter-spacing: .1em; }
+.cl-item.new, .cl-pill.new { animation: clFlash 1.4s ease-out; }
+@keyframes clFlash { 0% { background: var(--gold); color: #2a1a00; } 100% { background: var(--panel-2); } }
+.cl-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.cl-pill { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); }
+.cl-more { font-size: 12px; color: var(--muted); padding: 3px 2px; }
+@media (prefers-reduced-motion: reduce) { .cl-item.new, .cl-pill.new { animation: none; } .cl-body { scroll-behavior: auto; } }
+
+/* Touch pad */
+.pad { display: none; width: 100%; max-width: 560px; justify-content: space-between; gap: 12px; }
+.pad .dir { display: flex; gap: 12px; }
+.pad button { font-family: var(--display); font-size: 20px; color: var(--text); background: var(--panel-2); border: 3px solid var(--line); border-radius: 14px; width: 68px; height: 60px; touch-action: none; }
+.pad button.jump { width: 96px; background: #3a2c10; border-color: var(--gold); color: var(--gold); font-size: 15px; letter-spacing: .06em; }
+.pad button.on { background: var(--line); }
+@media (hover: none), (pointer: coarse), (max-width: 760px) { .pad { display: flex; } .keys-hint { display: none; } }
+.rotate-hint { display: none; color: var(--muted); font-size: 13px; text-align: center; }
+@media ((hover: none) or (pointer: coarse) or (max-width: 760px)) and (orientation: portrait) { .rotate-hint { display: block; } }
+
+/* Overlays */
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(10,8,20,.72); padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+.panel { background: var(--panel); border: 3px solid var(--line); border-radius: 10px; box-shadow: 6px 6px 0 rgba(0,0,0,.45); width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; padding: 22px 22px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; }
+.tag { align-self: flex-start; font-family: var(--display); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; padding: 4px 8px; border-radius: 3px; }
+.tag.egg { background: var(--gold); color: #2a1a00; }
+.tag.info { background: var(--teal); color: #052826; }
+.panel h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.2; text-wrap: balance; }
+.panel p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text); }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { font-family: var(--body); font-weight: 600; font-size: 16px; cursor: pointer; padding: 10px 16px; border-radius: 6px; border: 3px solid var(--gold); background: var(--gold); color: #2a1a00; box-shadow: 0 4px 0 var(--gold-deep); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-deep); }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--line); box-shadow: 0 4px 0 #0b0916; }
+.btn.ghost:hover { border-color: var(--teal); }
+.hint { color: var(--muted); font-size: 13px; }
+
+/* Start screen */
+.start .panel { max-width: 560px; align-items: flex-start; }
+.start .eyebrow { font-family: var(--display); color: var(--teal); letter-spacing: .16em; font-size: 13px; text-transform: uppercase; }
+.start h1 { margin: 0; font-family: var(--display); font-size: clamp(30px, 7vw, 46px); line-height: .98; letter-spacing: .01em; color: var(--gold); text-shadow: 3px 3px 0 #5a2d00; }
+.start .role { font-family: var(--body); font-weight: 600; font-size: 17px; color: var(--text); }
+.title-art { align-self: stretch; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: radial-gradient(120% 90% at 30% 100%, #3a2c66 0%, var(--ink) 70%); display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; }
+#portrait { display: block; height: clamp(150px, 30vh, 240px); aspect-ratio: 64 / 80; image-rendering: pixelated; flex: none; }
+.lineup-wrap { flex: 1 1 220px; min-width: 0; padding: 18px 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; background: linear-gradient(transparent 78%, rgba(63,208,201,.12) 78%); }
+#lineup { width: min(100%, 360px); aspect-ratio: 80 / 20; height: auto; image-rendering: pixelated; }
+.lineup-cap { width: min(100%, 360px); display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.lineup-cap span:first-child, .lineup-cap span:last-child { font-family: var(--display); color: var(--gold); }
+.start h1 { font-size: clamp(26px, 6vw, 40px) !important; }
+.start-btn { font-size: 18px; letter-spacing: .06em; animation: startPulse 1.4s ease-in-out infinite; }
+@keyframes startPulse { 50% { box-shadow: 0 4px 0 var(--gold-deep), 0 0 0 6px rgba(255,201,74,.18); } }
+@media (prefers-reduced-motion: reduce) { .start-btn { animation: none; } }
+.lang-pick { display: flex; gap: 6px; }
+.lang-pick button { font-family: var(--body); font-weight: 600; font-size: 14px; cursor: pointer; padding: 6px 12px; border-radius: 4px; border: 2px solid var(--line); background: transparent; color: var(--muted); }
+.lang-pick button[aria-pressed="true"] { border-color: var(--teal); color: var(--text); background: var(--panel-2); }
+kbd { font-family: var(--body); font-weight: 600; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 4px; padding: 0 6px; color: var(--text); }
+
+/* World narration: RPG-style dialog at the top of the screen */
+.story { position: fixed; inset: 0; z-index: 18; display: flex; justify-content: center; align-items: flex-start; background: linear-gradient(rgba(10,8,20,.55), rgba(10,8,20,.15) 60%, transparent); padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+.story-box { width: 100%; max-width: 860px; display: flex; gap: 16px; align-items: flex-start; background: var(--panel); border: 3px solid var(--gold); border-radius: 10px; box-shadow: 0 0 0 3px #1a1200, 6px 6px 0 rgba(0,0,0,.5); padding: 14px 16px; box-sizing: border-box; max-height: 100%; overflow-y: auto; }
+#storyFace { flex: none; width: clamp(72px, 12vw, 120px); aspect-ratio: 32 / 34; height: auto; image-rendering: pixelated; border: 3px solid var(--line); border-radius: 6px; background: radial-gradient(circle at 50% 80%, #3a2c66, var(--ink)); }
+.story-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.story-head { font-family: var(--display); font-size: 14px; letter-spacing: .08em; color: var(--muted); }
+.story-head b { color: var(--gold); margin-right: 8px; }
+#storyText { margin: 0; font-size: clamp(14px, 1.6vw, 17px); line-height: 1.6; color: var(--text); min-height: 3.2em; }
+.story-foot { display: flex; justify-content: flex-end; }
+#storyNext { font-family: var(--body); font-weight: 600; font-size: 14px; cursor: pointer; color: #2a1a00; background: var(--gold); border: 0; border-radius: 5px; padding: 7px 14px; box-shadow: 0 3px 0 var(--gold-deep); }
+@media (max-width: 520px) { .story-box { flex-direction: column; align-items: center; } .story-head { text-align: center; } }
+
+/* CV view */
+.cv .panel { max-width: 760px; gap: 22px; }
+.cv-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.cv-head h2 { font-size: 30px; color: var(--gold); }
+.cv-head .sub { font-family: var(--display); color: var(--text); font-size: 15px; margin-top: 6px; }
+.cv-head .loc { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.cv h3 { margin: 0 0 10px; font-family: var(--display); font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--teal); }
+.cv section p { font-size: 15px; }
+.tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tl li { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: baseline; }
+.tl .when { font-family: var(--body); color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tl .what { min-width: 0; }
+.tl .what b { font-weight: 600; }
+.tl .what span { color: var(--gold); }
+.tl .what small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 2px; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills span { font-size: 13px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); }
+.eggs-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.5; }
+.contact-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mail { font-family: var(--body); font-weight: 500; font-size: 15px; background: var(--panel-2); border: 1px solid var(--line); padding: 8px 10px; border-radius: 6px; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .tl li { grid-template-columns: 1fr; gap: 2px; } .panel { padding: 18px 16px; } .panel h2 { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+</head>
+<body>
+<div id="app">
+  <div class="play-row">
+  <div class="stage" id="stage">
+    <canvas id="game" width="384" height="224" aria-label="Juego de plataformas con el recorrido profesional de Agustín Marinucci"></canvas>
+    <div class="hud">
+      <div class="hud-row">
+        <div class="chip zone-chip" id="zoneChip"></div>
+        <div class="hud-right">
+          <span class="chip count-egg" id="eggCount" title="Easter eggs">★ 0/5</span>
+          <span class="chip count-skill" id="skillCount" title="Skills">◆ 0/16</span>
+          <button id="langBtn" type="button">EN</button>
+          <button id="soundBtn" type="button" aria-label="Sonido">♪ ON</button>
+          <button id="cvBtn" type="button" data-i18n="cvShort">CV</button>
+        </div>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+  <aside class="cv-live" id="cvLive" aria-label="CV">
+    <div class="cl-head"><b id="clTitle"></b><span id="clProgress"></span></div>
+    <div class="cl-bar"><i id="clBar"></i></div>
+    <div class="cl-body" id="clBody"></div>
+  </aside>
+  </div>
+  <div class="pad" id="pad">
+    <div class="dir">
+      <button type="button" data-key="left" aria-label="Izquierda">◀</button>
+      <button type="button" data-key="right" aria-label="Derecha">▶</button>
+    </div>
+    <button type="button" class="jump" data-key="jump" data-i18n="jump">SALTAR</button>
+  </div>
+  <div class="rotate-hint" data-i18n="rotate">Girá el teléfono para ver el juego más grande</div>
+</div>
+
+<!-- Start -->
+<div class="overlay start" id="startScreen">
+  <div class="panel">
+    <div class="title-art">
+      <canvas id="portrait" width="64" height="80" role="img" aria-label="Agustín Marinucci en pixel art"></canvas>
+      <div class="lineup-wrap" id="lineupWrap">
+        <canvas id="lineup" width="80" height="20" aria-hidden="true"></canvas>
+        <div class="lineup-cap"><span data-i18n="lineupFrom">2016</span><span data-i18n="lineupCap">Tu personaje crece con la carrera</span><span data-i18n="lineupTo">2026</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="eyebrow" data-i18n="eyebrow">Un CV que se juega</div>
+      <h1>Agustín Marinucci</h1>
+    </div>
+    <div class="role">CMO &amp; Growth Marketer · Marketing Professor</div>
+    <p data-i18n="startBody">Recorré diez años de carrera en un solo nivel. Cada cartel es un trabajo o un estudio, los bloques dorados esconden easter eggs y cada gema es una skill.</p>
+    <div class="lang-pick" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" aria-pressed="true">Español</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn start-btn" id="playBtn" data-i18n="play">▶ START GAME</button>
+      <button type="button" class="btn ghost" id="quickBtn" data-i18n="quick">Ver CV clásico</button>
+    </div>
+    <div class="hint keys-hint" data-i18n-html="keysHint"><kbd>←</kbd> <kbd>→</kbd> para moverte · <kbd>↑</kbd> o <kbd>Espacio</kbd> para saltar</div>
+  </div>
+</div>
+
+<!-- World narration -->
+<div class="story" id="story" role="dialog" aria-modal="true" aria-labelledby="storyWorld" hidden>
+  <div class="story-box">
+    <canvas id="storyFace" width="32" height="34" aria-hidden="true"></canvas>
+    <div class="story-body">
+      <div class="story-head"><b>Agustín</b> <span id="storyWorld"></span></div>
+      <p id="storyText" aria-live="polite"></p>
+      <div class="story-foot"><button type="button" id="storyNext"></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Block card -->
+<div class="overlay" id="cardScreen" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+    <span class="tag" id="cardTag"></span>
+    <h2 id="cardTitle"></h2>
+    <p class="card-meta" id="cardMeta" hidden></p>
+    <p id="cardBody"></p>
+    <div class="btn-row"><button type="button" class="btn" id="cardClose" data-i18n="continue">Seguir jugando</button></div>
+    <div class="hint keys-hint" data-i18n="cardHint">Enter o Esc para cerrar</div>
+  </div>
+</div>
+
+<!-- End -->
+<div class="overlay" id="endScreen" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <span class="tag egg" data-i18n="endTag">Nivel completado</span>
+    <h2 id="endTitle" data-i18n="endTitle">¿El próximo nivel? Hablemos.</h2>
+    <p id="endBody"></p>
+    <div class="contact-row">
+      <span class="mail" id="endMail">marinucci35@gmail.com</span>
+      <button type="button" class="btn ghost" data-copy="endMail" data-i18n="copy">Copiar email</button>
+    </div>
+    <div class="btn-row">
+      <a class="btn" href="https://www.linkedin.com/in/agust%C3%ADn-marketing/" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <button type="button" class="btn ghost" id="endCv" data-i18n="fullCv">Ver CV completo</button>
+      <button type="button" class="btn ghost" id="endReplay" data-i18n="replay">Jugar de nuevo</button>
+    </div>
+  </div>
+</div>
+
+<!-- CV -->
+<div class="overlay cv" id="cvScreen" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="cvName" id="cvPanel"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ====================== DATA ====================== */
+const T = 16, VW = 384, VH = 224, ROWS = 14, COLS = 320, GROUND = 12;
+const EMAIL = 'marinucci35@gmail.com';
+const LINKEDIN = 'https://www.linkedin.com/in/agust%C3%ADn-marketing/';
+
+const UI = {
+  es: {
+    eyebrow: 'Un CV que se juega', play: '▶ START GAME', quick: 'Ver CV clásico', cvShort: 'CV', jump: 'SALTAR',
+    world: 'Mundo', skip: 'Mostrar todo ▸', go: '¡A jugar! ▸',
+    liveTitle: 'CV en construcción', liveDone: 'CV completo ✓', toFind: n => `+${n} por descubrir`, locked: 'Bloqueado',
+    details: 'Ver detalles ▸', lineupCap: 'Tu personaje crece con la carrera', lineupFrom: '2016', lineupTo: '2026',
+    startBody: 'Recorré diez años de carrera en un solo nivel. Cada cartel es un trabajo o un estudio (con Enter ves el detalle), los bloques dorados esconden easter eggs y cada gema es una skill.',
+    keysHint: '<kbd>←</kbd> <kbd>→</kbd> para moverte · <kbd>↑</kbd> o <kbd>Espacio</kbd> para saltar',
+    continue: 'Seguir jugando', cardHint: 'Enter o Esc para cerrar', egg: 'Easter egg', info: 'Info',
+    work: 'Trabajo', edu: 'Estudio', endTag: 'Nivel completado', endTitle: '¿El próximo nivel? Hablemos.',
+    endBody: (e, s) => `Recorriste diez años de carrera, encontraste ${e} de 5 easter eggs y juntaste ${s} de 16 skills. Si querés seguir la historia fuera del juego, escribime.`,
+    copy: 'Copiar email', copied: 'Copiado', fullCv: 'Ver CV completo', replay: 'Jugar de nuevo', back: 'Volver al juego', play2: '▶ Jugar',
+    summaryH: 'Perfil', expH: 'Experiencia', eduH: 'Formación', skillsH: 'Skills', eggsH: 'Fuera de la oficina', contactH: 'Contacto',
+    bugFixed: 'BUG RESUELTO', found: 'BLOQUE OCULTO', present: 'hoy', sound: 'Sonido', rotate: 'Girá el teléfono para ver el juego más grande'
+  },
+  en: {
+    eyebrow: 'A playable résumé', play: '▶ START GAME', quick: 'Classic CV', cvShort: 'CV', jump: 'JUMP',
+    world: 'World', skip: 'Show all ▸', go: 'Let’s go! ▸',
+    liveTitle: 'CV in progress', liveDone: 'CV complete ✓', toFind: n => `+${n} left to find`, locked: 'Locked',
+    details: 'See details ▸', lineupCap: 'Your character grows with the career', lineupFrom: '2016', lineupTo: '2026',
+    startBody: 'Run through ten years of career in a single level. Every signpost is a job or a degree (press Enter for details), golden blocks hide easter eggs and every gem is a skill.',
+    keysHint: '<kbd>←</kbd> <kbd>→</kbd> to move · <kbd>↑</kbd> or <kbd>Space</kbd> to jump',
+    continue: 'Keep playing', cardHint: 'Enter or Esc to close', egg: 'Easter egg', info: 'Info',
+    work: 'Work', edu: 'Education', endTag: 'Level complete', endTitle: 'Next level? Let’s talk.',
+    endBody: (e, s) => `You ran through ten years of career, found ${e} of 5 easter eggs and collected ${s} of 16 skills. If you want the rest of the story, get in touch.`,
+    copy: 'Copy email', copied: 'Copied', fullCv: 'Full CV', replay: 'Play again', back: 'Back to the game', play2: '▶ Play',
+    summaryH: 'Profile', expH: 'Experience', eduH: 'Education', skillsH: 'Skills', eggsH: 'Off the clock', contactH: 'Contact',
+    bugFixed: 'BUG FIXED', found: 'HIDDEN BLOCK', present: 'present', sound: 'Sound', rotate: 'Turn your phone sideways for a bigger view'
+  }
+};
+
+const ZONES = [
+  { from: 0,   to: 80,  years: '2016–2019', es: 'Montevideo · Primeros pasos', en: 'Montevideo · First steps' },
+  { from: 80,  to: 150, years: '2020–2022', es: 'Modo startup', en: 'Startup mode' },
+  { from: 150, to: 210, years: '2022–2026', es: 'Tech & Growth', en: 'Tech & Growth' },
+  { from: 210, to: 260, years: '2024–hoy', yearsEn: '2024–now', es: 'Liderar y enseñar', en: 'Leading & teaching' },
+  { from: 260, to: 320, years: '2026 →', es: 'Entretenimiento', en: 'Entertainment' }
+];
+
+// Signposts: jobs and studies, in order along the level.
+const JOBS = [
+  { x: 8,   year: '2016', kind: 'work', org: 'Farmashop', place: 'Montevideo',
+    es: { role: 'Cajero', dates: 'nov 2016 – may 2017' }, en: { role: 'Cashier', dates: 'Nov 2016 – May 2017' } },
+  { x: 20,  year: '2017', kind: 'edu', org: 'Universidad ORT Uruguay', place: 'Montevideo',
+    es: { role: 'Técnico en Realización Audiovisual', dates: '2017 – 2018' }, en: { role: 'Audiovisual Production Technician', dates: '2017 – 2018' } },
+  { x: 32,  year: '2017', kind: 'work', org: 'Hipódromo Nacional de Maroñas', place: 'Montevideo',
+    es: { role: 'Anfitrión', dates: 'dic 2017 – ene 2018' }, en: { role: 'Host', dates: 'Dec 2017 – Jan 2018' } },
+  { x: 44,  year: '2018', kind: 'work', org: 'PedidosYa', place: 'Montevideo',
+    es: { role: 'Atención al cliente', dates: 'dic 2018 – jun 2019' }, en: { role: 'Customer Service Operator', dates: 'Dec 2018 – Jun 2019' } },
+  { x: 56,  year: '2019', kind: 'edu', org: 'Senpai Academy', place: 'Montevideo',
+    es: { role: 'Analista en Marketing Digital', dates: '2019' }, en: { role: 'Digital Marketing Analyst', dates: '2019' } },
+  { x: 68,  year: '2019', kind: 'work', org: 'Deloitte Uruguay', place: 'Montevideo',
+    es: { role: 'Asistente de Marketing', dates: 'jun – sep 2019' }, en: { role: 'Marketing Assistant', dates: 'Jun – Sep 2019' } },
+  { x: 84,  year: '2020', kind: 'work', org: 'Otter', place: 'Montevideo',
+    es: { role: 'Co-founder & Project Manager', dates: 'abr 2020 – dic 2022', note: 'App que une personas con intereses en común para hacer actividades en grupo.' },
+    en: { role: 'Co-founder & Project Manager', dates: 'Apr 2020 – Dec 2022', note: 'A mobile app that connects people with shared interests to do group activities.' } },
+  { x: 96,  year: '2020', kind: 'work', org: 'Universidad ORT Uruguay', place: 'Montevideo',
+    es: { role: 'Encargado de Set Fotográfico y Asistente de Laboratorios', dates: 'jul 2020 – jul 2021' }, en: { role: 'Photo Studio Lead & IT Lab Assistant', dates: 'Jul 2020 – Jul 2021' } },
+  { x: 108, year: '2021', kind: 'work', org: 'Prometeo · Reclutamiento IT', place: 'Montevideo',
+    es: { role: 'Digital Marketing Specialist', dates: 'ene – nov 2021' }, en: { role: 'Digital Marketing Specialist', dates: 'Jan – Nov 2021' } },
+  { x: 120, year: '2021', kind: 'edu', org: 'Coderhouse', place: 'Online',
+    es: { role: 'Product Manager · Web Developer', dates: '2021 – 2022' }, en: { role: 'Product Manager · Web Developer', dates: '2021 – 2022' } },
+  { x: 132, year: '2021', kind: 'work', org: 'IMÁN Marketing Digital', place: 'Montevideo',
+    es: { role: 'Project Manager', dates: 'nov 2021 – abr 2022' }, en: { role: 'Project Manager', dates: 'Nov 2021 – Apr 2022' } },
+  { x: 156, year: '2022', kind: 'work', org: 'OrangeLoops', place: 'Montevideo',
+    es: { role: 'Digital Marketing Specialist', dates: 'abr 2022 – sep 2023' }, en: { role: 'Digital Marketing Specialist', dates: 'Apr 2022 – Sep 2023' } },
+  { x: 172, year: '2023', kind: 'work', org: 'VAIRIX Software Development', place: 'Montevideo',
+    es: { role: 'Digital Marketing Manager', dates: 'sep 2023 – ene 2025' }, en: { role: 'Digital Marketing Manager', dates: 'Sep 2023 – Jan 2025' } },
+  { x: 190, year: 'CMO', kind: 'work', org: 'VAIRIX Software Development', place: 'Montevideo',
+    es: { role: 'CMO', dates: 'sep 2023 – oct 2026' }, en: { role: 'CMO', dates: 'Sep 2023 – Oct 2026' } },
+  { x: 216, year: '2024', kind: 'work', org: 'A+ Digital Marketing Studio', place: 'Montevideo',
+    es: { role: 'Co-Founder', dates: 'jun 2024 – hoy' }, en: { role: 'Co-Founder', dates: 'Jun 2024 – present' } },
+  { x: 234, year: '2024', kind: 'work', org: 'Universidad ORT Uruguay', place: 'Montevideo',
+    es: { role: 'Profesor de Marketing Digital', dates: 'ago 2024 – hoy' }, en: { role: 'Professor of Digital Marketing', dates: 'Aug 2024 – present' } },
+  { x: 266, year: '2026', kind: 'work', org: 'Dusenberry Entertainment', place: 'Boston, MA',
+    es: { role: 'Director Creativo', dates: 'may 2026 – hoy' }, en: { role: 'Creative Director', dates: 'May 2026 – present' } },
+  { x: 284, year: '2026', kind: 'edu', org: 'UCAM · Universidad Católica San Antonio de Murcia', place: 'Online',
+    es: { role: 'Máster en Marketing y Comunicación para la Industria del Entretenimiento', dates: 'oct 2026 – jun 2027' },
+    en: { role: 'Master’s in Marketing and Communication for the Entertainment Industry', dates: 'Oct 2026 – Jun 2027' } }
+];
+
+// Details shown on demand for each signpost (same order as JOBS): [duration, description].
+const JOB_DETAILS = [
+  { es: ['7 meses', 'Mi primer trabajo: atención al público y caja en una cadena uruguaya de farmacias y perfumerías.'],
+    en: ['7 months', 'My first job: customer service and register at a Uruguayan chain of pharmacies and perfume stores.'] },
+  { es: ['2 años', 'Formación técnica en Realización Audiovisual, dentro del área de Comunicación Audiovisual. La base de mi lado storyteller.'],
+    en: ['2 years', 'Technical degree in Audiovisual Production, part of the Audiovisual Communication program. The root of my storytelling side.'] },
+  { es: ['2 meses', 'Anfitrión en el Hipódromo Nacional de Maroñas durante la temporada de verano: recibir y atender al público.'],
+    en: ['2 months', 'Host at Maroñas National Racecourse during the summer season, welcoming and assisting visitors.'] },
+  { es: ['7 meses', 'Operador de atención al cliente en PedidosYa, la plataforma de delivery.'],
+    en: ['7 months', 'Customer service operator at PedidosYa, the delivery platform.'] },
+  { es: ['2019', 'Curso de Analista en Marketing Digital. Mi entrada formal al marketing digital.'],
+    en: ['2019', 'Digital Marketing Analyst program. My formal entry into digital marketing.'] },
+  { es: ['4 meses', 'Asistente en el área de Marketing de Deloitte Uruguay. Mi primera experiencia de marketing dentro de una firma global.'],
+    en: ['4 months', 'Marketing assistant at Deloitte Uruguay. My first marketing role inside a global firm.'] },
+  { es: ['2 años y 9 meses', 'Cofundador y project manager de Otter, una app mobile que une personas con intereses en común para realizar actividades de forma fácil, generando nuevas amistades y experiencias grupales.'],
+    en: ['2 years 9 months', 'Co-founder and project manager of Otter, a mobile app that brings together people with shared interests to do activities easily, sparking new friendships and group experiences.'] },
+  { es: ['1 año y 1 mes', 'Encargado del set fotográfico y asistente de los laboratorios informáticos de la Universidad ORT Uruguay.'],
+    en: ['1 year 1 month', 'In charge of the photo studio and assistant in the IT labs at Universidad ORT Uruguay.'] },
+  { es: ['11 meses', 'Responsable del área de Marketing de Prometeo, consultora de reclutamiento IT. Innovar creativamente para crecer en reclutamiento IT: diferenciarnos con la comunicación, empatizar con el público objetivo y tener una relación más cercana con los clientes.'],
+    en: ['11 months', 'Head of marketing at Prometeo, an IT recruitment consultancy. Creative work to grow in IT recruitment: stand out through communication, empathize with the target audience and build closer relationships with clients.'] },
+  { es: ['2 cursos', 'Product Manager (oct – dic 2021) y Web Developer (feb – may 2022): entender producto y tecnología desde adentro.'],
+    en: ['2 courses', 'Product Manager (Oct – Dec 2021) and Web Developer (Feb – May 2022): understanding product and technology from the inside.'] },
+  { es: ['6 meses', 'Project Manager en IMÁN Marketing Digital.'],
+    en: ['6 months', 'Project Manager at IMÁN Marketing Digital.'] },
+  { es: ['1 año y 6 meses', 'Digital Marketing Specialist en OrangeLoops, empresa de desarrollo de software.'],
+    en: ['1 year 6 months', 'Digital Marketing Specialist at OrangeLoops, a software development company.'] },
+  { es: ['1 año y 5 meses', 'Ingresé a VAIRIX, empresa de desarrollo de software, como Digital Marketing Manager.'],
+    en: ['1 year 5 months', 'Joined VAIRIX, a software development company, as Digital Marketing Manager.'] },
+  { es: ['3 años y 2 meses', 'Lideré el marketing de VAIRIX: equipos de diseño, contenido y performance, demand generation B2B, paid media y SEO, alineando la visión creativa con objetivos de revenue.'],
+    en: ['3 years 2 months', 'Led marketing at VAIRIX: design, content and performance teams, B2B demand generation, paid media and SEO, aligning creative vision with revenue goals.'] },
+  { es: ['2 años y 6 meses', 'Cofundador de A+ Digital Marketing Studio.'],
+    en: ['2 years 6 months', 'Co-founder of A+ Digital Marketing Studio.'] },
+  { es: ['2 años y 4 meses', 'Profesor de Marketing Digital en la Universidad ORT Uruguay, la misma universidad donde estudié y trabajé.'],
+    en: ['2 years 4 months', 'Professor of Digital Marketing at Universidad ORT Uruguay, the same university where I studied and worked.'] },
+  { es: ['7 meses', 'Director Creativo en Dusenberry Entertainment, en Boston (EE. UU.). Mi salto a la industria del entretenimiento.'],
+    en: ['7 months', 'Creative Director at Dusenberry Entertainment in Boston (US). My jump into the entertainment industry.'] },
+  { es: ['en curso', 'Máster en Marketing y Comunicación para la Industria del Entretenimiento en la Universidad Católica San Antonio de Murcia.'],
+    en: ['in progress', 'Master’s in Marketing and Communication for the Entertainment Industry at Universidad Católica San Antonio de Murcia.'] }
+];
+JOBS.forEach((j, i) => { ['es', 'en'].forEach(l => { j[l].dur = JOB_DETAILS[i][l][0]; j[l].desc = JOB_DETAILS[i][l][1]; }); });
+
+// Narration shown when entering each world, told by Agustín's portrait.
+const STORY = {
+  es: [
+    'Todo empezó en Montevideo, del otro lado de un mostrador. Mis primeros trabajos fueron de cara al público: cajero en Farmashop, anfitrión en el Hipódromo de Maroñas y atención al cliente en PedidosYa. En paralelo estudié Realización Audiovisual en la ORT, y en 2019 di el salto al marketing con el curso de Senpai Academy y mi primera experiencia en el área de Marketing de Deloitte.',
+    'Llegó 2020 y decidí construir algo propio: cofundé Otter, una app para conectar personas con intereses en común, y la lideré como project manager. Al mismo tiempo trabajé en el set fotográfico de la ORT, me hice cargo del marketing de Prometeo, una consultora de reclutamiento IT, gestioné proyectos en IMÁN y me formé en producto y desarrollo web en Coderhouse.',
+    'Con todo eso aprendido entré de lleno al mundo tech. En OrangeLoops me especialicé en marketing digital para una empresa de software, y en 2023 llegué a VAIRIX como Digital Marketing Manager. Ahí crecí hasta CMO: lideré equipos de diseño, contenido y performance, con foco en demand generation B2B, paid media y SEO, siempre conectando la creatividad con objetivos de revenue.',
+    'En 2024 sumé dos desafíos más. Cofundé A+ Digital Marketing Studio y volví a la Universidad ORT, esta vez del otro lado del aula, como profesor de Marketing Digital. La misma universidad donde estudié y trabajé es hoy el lugar donde enseño.',
+    'Y ahora, el capítulo que une todo: marketing y cine. En 2026 me sumé a Dusenberry Entertainment, en Boston, como Director Creativo, y empecé un Máster en Marketing y Comunicación para la Industria del Entretenimiento. El guionista, el creador de contenido de cine y el marketer, por fin en el mismo lugar.'
+  ],
+  en: [
+    'It all started in Montevideo, on the other side of a counter. My first jobs were customer-facing: cashier at Farmashop, host at Maroñas Racecourse and customer service at PedidosYa. Meanwhile I studied Audiovisual Production at ORT, and in 2019 I jumped into marketing with the Senpai Academy program and my first marketing role at Deloitte.',
+    'In 2020 I decided to build something of my own: I co-founded Otter, an app that connects people with shared interests, and led it as project manager. At the same time I ran the photo studio at ORT, took over marketing at Prometeo, an IT recruitment consultancy, managed projects at IMÁN and trained in product and web development at Coderhouse.',
+    'With all of that under my belt I went all in on tech. At OrangeLoops I specialized in digital marketing for a software company, and in 2023 I joined VAIRIX as Digital Marketing Manager. There I grew into CMO, leading design, content and performance teams focused on B2B demand generation, paid media and SEO, always tying creativity to revenue goals.',
+    'In 2024 I took on two more challenges. I co-founded A+ Digital Marketing Studio and went back to Universidad ORT, this time at the front of the classroom, as Professor of Digital Marketing. The same university where I studied and worked is now where I teach.',
+    'And now, the chapter that ties it all together: marketing and film. In 2026 I joined Dusenberry Entertainment in Boston as Creative Director and started a Master’s in Marketing and Communication for the Entertainment Industry. The screenwriter, the film content creator and the marketer, finally in the same place.'
+  ]
+};
+
+// Character stages: one per zone. The character grows and changes outfit as the career advances.
+const STAGE_NAMES = {
+  es: ['Primer empleo', 'Founder en modo startup', 'Growth marketer', 'CMO y profesor', 'Director creativo'],
+  en: ['First job', 'Startup founder', 'Growth marketer', 'CMO & professor', 'Creative director']
+};
+
+// Blocks: hit from below to open a card. kind: info | egg | hidden (egg that is invisible until hit).
+const BLOCKS = [
+  { x: 5, y: 8, kind: 'info', id: 'hello' },
+  { x: 12, y: 8, kind: 'egg', id: 'farmashop' },
+  { x: 24, y: 8, kind: 'info', id: 'audiovisual' },
+  { x: 89, y: 8, kind: 'info', id: 'otter' },
+  { x: 101, y: 8, kind: 'hidden', id: 'scripts' },
+  { x: 113, y: 8, kind: 'info', id: 'prometeo' },
+  { x: 162, y: 5, kind: 'egg', id: 'pokemon' },
+  { x: 177, y: 8, kind: 'info', id: 'vairix' },
+  { x: 221, y: 8, kind: 'egg', id: 'tresde' },
+  { x: 239, y: 8, kind: 'info', id: 'teacher' },
+  { x: 271, y: 8, kind: 'info', id: 'dusenberry' },
+  { x: 292, y: 5, kind: 'egg', id: 'cineclub' }
+];
+
+const CARDS = {
+  hello: {
+    es: ['Hola, soy Agustín', 'CMO & Growth Marketer con base en Montevideo. Creo que el marketing tiene que ser el motor de crecimiento de una empresa: conecto la visión creativa con objetivos de revenue y me muevo entre los datos y el storytelling. Avanzá para recorrer mi carrera. Los bloques dorados esconden easter eggs.'],
+    en: ['Hi, I’m Agustín', 'CMO & Growth Marketer based in Montevideo. I believe marketing should be a company’s growth engine: I connect creative vision with revenue goals and move between data and storytelling. Keep running to walk through my career. Golden blocks hide easter eggs.']
+  },
+  farmashop: {
+    es: ['Mi primer trabajo', 'Empecé como cajero en Farmashop, una cadena uruguaya de farmacias y perfumerías. Mi primer trabajo de cara al cliente, del otro lado del mostrador.'],
+    en: ['My first job', 'I started out as a cashier at Farmashop, a Uruguayan chain of pharmacies and perfume stores. My first customer-facing job, on the other side of the counter.']
+  },
+  audiovisual: {
+    es: ['Formado en audiovisual', 'Estudié Realización Audiovisual en la Universidad ORT Uruguay. De ahí viene mi forma de pensar las campañas: como historias con estructura, ritmo y un final que convence.'],
+    en: ['Trained in film production', 'I studied Audiovisual Production at Universidad ORT Uruguay. That is where my approach to campaigns comes from: stories with structure, pacing and an ending that persuades.']
+  },
+  otter: {
+    es: ['Otter', 'Cofundé Otter y fui su project manager durante casi tres años: una app mobile que une personas con intereses en común para hacer actividades en grupo, generando nuevas amistades y experiencias.'],
+    en: ['Otter', 'I co-founded Otter and was its project manager for almost three years: a mobile app that brings together people with shared interests to do group activities, sparking new friendships and experiences.']
+  },
+  scripts: {
+    es: ['Guionista en mis ratos libres', 'Encontraste un bloque oculto. En mi tiempo libre escribo guiones de cine. La misma estructura narrativa que uso en un guion la aplico para armar mensajes que no solo informan, sino que persuaden.'],
+    en: ['Screenwriter after hours', 'You found a hidden block. In my free time I write film scripts. The narrative structure I use in a screenplay is the one I apply to build messages that persuade, not just inform.']
+  },
+  prometeo: {
+    es: ['Prometeo', 'Fui responsable del área de marketing de Prometeo, consultora de reclutamiento IT. El foco: diferenciarnos con la comunicación, empatizar con nuestro público y tener una relación más cercana con los clientes.'],
+    en: ['Prometeo', 'I led marketing at Prometeo, an IT recruitment consultancy. The focus: stand out through communication, empathize with our audience and build closer relationships with clients.']
+  },
+  pokemon: {
+    es: ['Jugador competitivo de Pokémon', 'Juego Pokémon a nivel competitivo. Leer al rival, anticipar jugadas y administrar recursos limitados: la misma disciplina y mentalidad ganadora que llevo a cada estrategia de marketing.'],
+    en: ['Competitive Pokémon player', 'I play Pokémon competitively. Reading opponents, anticipating moves and managing limited resources: the same discipline and winning mindset I bring to every marketing strategy.']
+  },
+  vairix: {
+    es: ['De Manager a CMO', 'En VAIRIX Software Development entré como Digital Marketing Manager y pasé a CMO. Lideré equipos de diseño, contenido y performance, con foco en demand generation B2B, paid media y SEO.'],
+    en: ['From Manager to CMO', 'At VAIRIX Software Development I joined as Digital Marketing Manager and moved up to CMO. I led design, content and performance teams, focused on B2B demand generation, paid media and SEO.']
+  },
+  tresde: {
+    es: ['Cine en TresDe', 'Creo contenido sobre cine en el canal TresDe. Hablar de películas es otra forma de contar historias, y de practicar lo que enseño en el aula.'],
+    en: ['Film talk on TresDe', 'I create film content on the TresDe channel. Talking about movies is another way to tell stories, and to practice what I teach in class.']
+  },
+  teacher: {
+    es: ['Del otro lado del aula', 'Desde 2024 soy profesor de Marketing Digital en la Universidad ORT Uruguay, la misma universidad donde estudié y trabajé. Ese mismo año cofundé A+ Digital Marketing Studio.'],
+    en: ['On the other side of the classroom', 'Since 2024 I teach Digital Marketing at Universidad ORT Uruguay, the same university where I studied and worked. That same year I co-founded A+ Digital Marketing Studio.']
+  },
+  dusenberry: {
+    es: ['Rumbo al entretenimiento', 'Desde mayo de 2026 soy Director Creativo en Dusenberry Entertainment (Boston, EE. UU.) y estoy cursando un Máster en Marketing y Comunicación para la Industria del Entretenimiento en UCAM.'],
+    en: ['Heading into entertainment', 'Since May 2026 I am Creative Director at Dusenberry Entertainment (Boston, US), and I am studying a Master’s in Marketing and Communication for the Entertainment Industry at UCAM.']
+  },
+  cineclub: {
+    es: ['Cinecluburuguay', 'Creé Cinecluburuguay, una plataforma para conocer gente a través del cine. Cine y comunidad en el mismo lugar.'],
+    en: ['Cinecluburuguay', 'I created Cinecluburuguay, a platform for meeting people through film. Movies and community in one place.']
+  }
+};
+
+// Skill gems: [tileX, row, es, en]
+const SKILLS = [
+  [16, 9, 'Atención al cliente', 'Customer focus'], [38, 6, 'Storytelling', 'Storytelling'], [50, 9, 'Producción audiovisual', 'Video production'],
+  [92, 9, 'Gestión de proyectos', 'Project management'], [118, 9, 'Lead Generation', 'Lead generation'], [126, 6, 'Product Management', 'Product management'], [138, 9, 'Web Development', 'Web development'],
+  [158, 9, 'Gestión de cuentas', 'Account management'], [180, 9, 'B2B Demand Generation', 'B2B demand generation'], [198, 6, 'Paid Media', 'Paid media'], [204, 9, 'SEO', 'SEO'],
+  [227, 6, 'Liderazgo', 'Leadership'], [245, 6, 'Planificación estratégica', 'Strategic planning'], [252, 9, 'Gamification', 'Gamification'],
+  [276, 9, 'Brand Development', 'Brand development'], [298, 9, 'Comunicación corporativa', 'Corporate communication']
+];
+
+const ENEMIES = [[46, 40, 54], [104, 98, 110], [142, 136, 148], [168, 166, 176], [200, 194, 208], [248, 242, 256], [280, 274, 288]];
+
+/* ====================== STATE ====================== */
+let lang = 'es';
+try { const s = localStorage.getItem('agus-lang'); if (s === 'es' || s === 'en') lang = s; } catch (e) {}
+const L = () => UI[lang];
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const map = new Uint8Array(COLS * ROWS); // 0 empty, 1 ground, 2 brick, 3 solid step
+const setT = (x, y, v) => { if (x >= 0 && x < COLS && y >= 0 && y < ROWS) map[y * COLS + x] = v; };
+for (let x = 0; x < COLS; x++) { setT(x, 12, 1); setT(x, 13, 1); }
+const bricks = (x0, x1, y) => { for (let x = x0; x <= x1; x++) setT(x, y, 2); };
+const steps = (x0, hs) => hs.forEach((h, i) => { for (let k = 0; k < h; k++) setT(x0 + i, 11 - k, 3); });
+bricks(36, 40, 9); steps(60, [1, 2, 3, 3]);
+bricks(124, 128, 9); bricks(140, 142, 8);
+bricks(160, 165, 9); bricks(196, 200, 9);
+bricks(225, 229, 9); bricks(244, 246, 9);
+bricks(290, 294, 9); steps(302, [1, 2, 3, 4, 4]);
+
+let blocks, blockMap, gems, enemies, signs, P, camX, eggs, skills, floaters, particles, frame, state, pendingCard, ended, zoneIdx, lastZoneShown, lastJob;
+const GOAL_X = 312;
+const unlocked = new Set(); // signposts passed at least once (by tile x), for the live CV
+
+function resetWorld(keep) {
+  blocks = BLOCKS.map(b => ({ ...b, used: false, revealed: b.kind !== 'hidden', bump: 0 }));
+  blockMap = new Map(blocks.map(b => [b.x + ',' + b.y, b]));
+  gems = SKILLS.map(s => ({ x: s[0] * T + 4, y: s[1] * T + 3, es: s[2], en: s[3], got: false }));
+  enemies = ENEMIES.map(e => ({ x: e[0] * T, y: GROUND * T - 10, min: e[1] * T, max: e[2] * T, vx: -0.45, alive: true, squash: 0 }));
+  signs = JOBS.map(j => ({ ...j, passed: false }));
+  const h0 = HERO_STAGES[0].h;
+  P = { x: 2 * T, y: GROUND * T - h0, w: 10, h: h0, vx: 0, vy: 0, onGround: true, face: 1, coyote: 0, jumpBuf: 0, inv: 0, stun: 0, anim: 0, stage: 0, maxStage: 0, glow: 0 };
+  camX = 0; eggs = 0; skills = 0; floaters = []; particles = []; frame = 0; pendingCard = null; ended = false; zoneIdx = -1; lastZoneShown = -1; lastJob = null;
+  if (keep && typeof keep.px === 'number') { P.x = keep.px; camX = Math.max(0, keep.px - VW * 0.4); }
+  updateCounts();
+  unlocked.clear(); renderLive();
+}
+
+/* ====================== SPRITES ====================== */
+// Based on Agustín's photo: short dark hair, full brown beard, brown eyes.
+// Hair only on top and short at the back, forehead and ear showing: hair down both sides of the face reads as a hood.
+const BASE_PAL = { H: '#2e1f17', h: '#4f3523', S: '#e2a98a', A: '#c98f72', E: '#2a1a12', W: '#f4efe2' };
+const HEAD = [
+  '...hHHhH....',
+  '..HHHHHHHH..',
+  '.HHhHHHHHHH.',
+  '.HHHSSSSSSS.',
+  '.HASSSSESSS.',
+  '..ASSSSESSS.',
+  '..RRSSRRRRR.',
+  '...RRRRRRR..',
+  '....RRRR....'
+];
+// 0 polo + jeans (no beard) · 1 hoodie (stubble) · 2 shirt + lanyard · 3 blazer · 4 olive overshirt + rust tee (today's look)
+const STAGES = [
+  { torso: ['..GGGWWGGG..', '.SGGGGGGGGS.', '..GGGGGGGG..'], tall: false, pal: { R: '#e2a98a', G: '#3aa35b', P: '#3d5a8a', K: '#f4efe2' } },
+  { torso: ['..DDDDDDDD..', '.DDDWDDWDDD.', '.SDDDDDDDDS.', '..dddddddd..'], tall: false, pal: { R: '#a8775c', D: '#6b5b95', d: '#55477a', P: '#3d5a8a', K: '#e5484d' } },
+  { torso: ['..BBBWWBBB..', '.BBBLBBLBBB.', '.BBBBLLBBBB.', '.SBBBBBBBBS.', '..BBBBBBBB..'], tall: false, pal: { R: '#6b3f26', B: '#9cc8ec', L: '#3fd0c9', P: '#4a4a5a', K: '#7b4a2a' } },
+  { torso: ['..TTTWWTTT..', '.TTTTWWTTTT.', '.STTTWWTTTS.', '.STTTTTTTTS.', '..TTTTTTTT..'], tall: true, pal: { R: '#6b3f26', T: '#2c3d6e', P: '#1c2140', K: '#5a3a24' } },
+  { torso: ['..CCkkkkCC..', '.CCCkkkkCCC.', '.CCCkkkkCCC.', '.SCCCkkCCCS.', '.CCCCCCCCCC.', '.CCCC..CCCC.'], tall: true, pal: { R: '#6b3f26', C: '#5b5e46', k: '#9c4a3a', P: '#2a2f45', K: '#2a1a10' } }
+];
+const HERO_LEGS = {
+  idle: ['...PPPPPP...', '...PP..PP...', '...PP..PP...', '..KKK..KKK..'],
+  run1: ['...PPPPPP...', '..PPP..PPP..', '.PP......PP.', '.KK......KK.'],
+  run2: ['...PPPPPP...', '....PPPP....', '....PPPP....', '...KKKKKK...'],
+  jump: ['...PPPPPP...', '..PP....PP..', '.KK.....PP..', '.........KK.']
+};
+const BUG_PAL = { A: '#1d1420', R: '#e5484d', W: '#ffffff', K: '#1d1420', L: '#1d1420', D: '#b02e3a' };
+const BUG_A = ['..A.......A...', '...A.....A....', '..RRRRRRRRR...', '.RRWRRRRRWRR..', '.RRKRRRRRKRR..', 'RRRRRRRRRRRRR.', 'RDRRRDRRRDRRR.', '.RRRRRRRRRRR..', '..L.L...L.L...', '.L..L...L..L..'];
+const BUG_B = BUG_A.slice(0, 8).concat(['.L..L...L..L..', '..L.L...L.L...']);
+
+function makeSprite(rows, pal) {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } } });
+  return c;
+}
+const HERO_STAGES = STAGES.map(st => {
+  const pal = { ...BASE_PAL, ...st.pal }, o = {};
+  for (const k in HERO_LEGS) {
+    const l = HERO_LEGS[k];
+    const legs = st.tall ? [l[0], l[1]].concat(l.slice(1)) : l;
+    o[k] = makeSprite(HEAD.concat(st.torso, legs), pal);
+  }
+  o.h = o.idle.height;
+  return o;
+});
+const BUG = [makeSprite(BUG_A, BUG_PAL), makeSprite(BUG_B, BUG_PAL)];
+// Start screen: the five stages side by side, feet aligned.
+(() => {
+  const c = document.getElementById('lineup'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  HERO_STAGES.forEach((s, i) => g.drawImage(s.idle, 2 + i * 16, c.height - s.h));
+})();
+
+// Start screen portrait: a 64×80 pixel-art bust painted layer by layer, drawn from Agustín's photo.
+(() => {
+  const c = document.getElementById('portrait'); if (!c) return;
+  const g = c.getContext('2d'), W = 64, H = 80;
+  const C = {
+    skin: '#e2a98a', skinL: '#f0c3a4', skinS: '#c98b6d', skinD: '#a8694f',
+    hair: '#2b1d16', hairL: '#45301f',
+    beard: '#7a4a2e', beardL: '#9a643f', beardD: '#56331f',
+    brow: '#33221a', eyeW: '#efe6dc', iris: '#4a2e1f', lash: '#24170f', lip: '#a8604f',
+    tee: '#9c4a3a', teeS: '#7c3a2d', teeD: '#5f2a20',
+    shirt: '#5b5e46', shirtL: '#6d7155', shirtS: '#4a4c38', shirtD: '#33352a',
+    patch: '#171212', patchO: '#e0502a', button: '#2a2a20'
+  };
+  const grid = [];
+  const set = (x, y, col) => { if (x >= 0 && x < W && y >= 0 && y < H) grid[y * W + x] = col; };
+  const inE = (x, y, cx, cy, rx, ry) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
+  const each = fn => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const col = fn(x, y, x + 0.5 - 32, Math.abs(x + 0.5 - 32)); if (col) set(x, y, col); } };
+
+  // torso: overshirt with the rust tee showing in the opening
+  each((x, y, dx, a) => {
+    if (y < 52) return null;
+    const hw = Math.min(28, 9 + (y - 51) * 2.6), open = 5.5 + (y - 52) * 0.12;
+    if (a > hw) return null;
+    if (a < open) return y < 54 ? C.teeD : dx > 1.5 ? C.teeS : C.tee;
+    if (a < open + 1) return C.shirtD;
+    if (a > 17 && a < 18 && y > 62) return C.shirtS;
+    if (a > hw - 1.2) return C.shirtD;
+    return dx < -18 ? C.shirtL : dx > 16 ? C.shirtS : C.shirt;
+  });
+  // pockets, patch, buttons
+  [[13, 23], [40, 50]].forEach(([x0, x1]) => {
+    for (let x = x0; x <= x1; x++) { set(x, 64, C.shirtD); set(x, 66, C.shirtS); set(x, 78, C.shirtD); }
+    for (let y = 64; y <= 78; y++) { set(x0, y, C.shirtD); set(x1, y, C.shirtD); }
+  });
+  each((x, y) => inE(x, y, 45.5, 72, 4.2, 2.2) ? C.patch : inE(x, y, 45.5, 72, 5, 2.9) ? C.patchO : null);
+  [60, 67, 74].forEach(y => set(39, y, C.button));
+  // collar
+  each((x, y, dx) => {
+    if (y < 49 || y > 57) return null;
+    const inner = 4.5 + (y - 49) * 0.55, outer = 9.5 + (y - 49) * 0.35, s = Math.abs(dx);
+    if (s < inner || s > outer) return null;
+    if (s > outer - 1) return C.shirtD;
+    return dx < 0 ? C.shirtL : C.shirt;
+  });
+  // neck
+  each((x, y, dx, a) => (y >= 42 && y <= 51 && a < 6.2) ? (y < 47 || dx > 3 ? C.skinS : C.skin) : null);
+  each((x, y, dx, a) => (y === 51 && a < 6.5) ? C.teeD : null);
+  // ears
+  each((x, y) => inE(x, y, 19.6, 31, 2.1, 3.6) || inE(x, y, 44.4, 31, 2.1, 3.6) ? C.skinS : null);
+  set(19, 31, C.skinD); set(44, 31, C.skinD);
+  // head
+  each((x, y, dx, a) => inE(x, y, 32, 30, 12, 15) ? (a > 9.5 ? C.skinS : dx < -3 && a < 7 && y > 22 && y < 26 ? C.skinL : C.skin) : null);
+  const noise = n => (v => v - Math.floor(v))(Math.sin(n * 127.1 + 311.7) * 43758.5453);
+  // hair: short with some volume on top, uneven hairline, faded short sides
+  each((x, y, dx, a) => {
+    if (!inE(x, y, 32, 26, 13.4, 13.6)) return null;
+    const line = (a < 4 ? 20 : a < 8 ? 19 : a < 10.5 ? 21 : 26) + (noise(x * 3.7) > 0.55 ? 1 : 0);
+    if (y >= line) return null;
+    if (a >= 10.5 && y > 23) return (x + y) % 2 ? C.hair : C.hairL;     // faded sides
+    if (y === line - 1 && a < 10.5 && noise(x * 5.1 + 2) > 0.5) return C.hairL; // soft hairline
+    const n = noise(x * 13 + y * 7);
+    if (n > 0.78) return C.hairL;
+    return (y < 16 && dx < 3) ? C.hairL : C.hair;
+  });
+  // beard: neat full beard that ends at the jaw, soft edge on the cheeks
+  each((x, y, dx, a) => {
+    if (!(inE(x, y, 32, 30, 12.3, 16) && inE(x, y, 32, 34.5, 12.8, 10.6))) return null;
+    const top = a < 3 ? 37 : a < 6 ? 36 : a < 9 ? 34 : a < 11 ? 31 : 27;
+    if (y < top) return null;
+    const n = noise(x * 31 + y * 17);
+    if (y === top && a >= 3 && n > 0.5) return a > 9.5 ? C.skinS : C.skin;  // dithered cheek line
+    if (a > 10 || y > 43) return C.beardD;
+    if (n > 0.8 && a < 9) return C.beardL;
+    if (n < 0.08) return C.beardD;
+    return C.beard;
+  });
+  for (let x = 29; x <= 35; x++) set(x, 37, C.beard);          // mustache
+  for (let x = 30; x <= 34; x++) set(x, 38, C.beardD);         // mustache shadow over the lip
+  for (let x = 30; x <= 34; x++) set(x, 39, '#6e3226');        // closed smile line
+  set(29, 38, '#6e3226'); set(35, 38, '#6e3226');              // corners lifted
+  for (let x = 30; x <= 34; x++) set(x, 40, C.lip);            // lower lip
+  set(31, 41, C.skinS); set(32, 41, C.skinS); set(33, 41, C.skinS); // skin under the lip
+  // brows
+  for (let x = 25; x <= 29; x++) set(x, 26, C.brow);
+  for (let x = 35; x <= 39; x++) set(x, 26, C.brow);
+  set(24, 27, C.brow); set(40, 27, C.brow);
+  // eyes: bigger, with a catchlight, lower lid curving up and smile lines at the outer corners
+  [[25, 1], [39, -1]].forEach(([o, s]) => {          // o = outer corner x, s = direction toward the nose
+    const X = k => o + s * k;
+    set(X(0), 29, C.lash); for (let k = 1; k <= 4; k++) set(X(k), 28, C.lash); set(X(5), 29, C.lash);   // upper lid arc
+    // 2×2 iris centered between whites: looking straight ahead
+    set(X(1), 29, C.eyeW); set(X(2), 29, C.iris); set(X(3), 29, C.iris); set(X(4), 29, C.eyeW);
+    set(X(1), 30, C.eyeW); set(X(2), 30, C.iris); set(X(3), 30, C.iris); set(X(4), 30, C.eyeW);
+    const ix = Math.min(X(2), X(3));                                                                  // same light side on both eyes
+    set(ix, 29, '#8a5c40'); set(ix + 1, 30, C.lash);                                                  // shine + pupil
+    set(X(0), 30, C.skinS); set(X(5), 30, C.skinS);                                                  // corners lift
+    for (let k = 1; k <= 4; k++) set(X(k), 31, C.skinS);                                             // lower lid smile curve
+    set(X(-1), 30, C.skinS); set(X(-1), 31, C.skinS);                                                 // smile lines
+    for (let k = 0; k <= 3; k++) set(X(k), 32, C.skinL);                                              // raised cheek
+  });
+  // nose
+  for (let y = 29; y <= 34; y++) set(33, y, C.skinS);
+  for (let x = 30; x <= 34; x++) set(x, 35, C.skin);
+  set(30, 35, C.skinD); set(34, 35, C.skinD); set(32, 34, C.skinL);
+  for (let x = 31; x <= 33; x++) set(x, 36, C.skinS);
+  // cheek shading
+  set(23, 33, C.skinS); set(41, 33, C.skinS);
+
+  grid.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect(i % W, Math.floor(i / W), 1, 1); } });
+})();
+
+/* ====================== AUDIO (original chiptune) ====================== */
+let AC = null, master, sfxBus, musicBus, soundOn = true, musicTimer = null, nextNote = 0, step = 0;
+try { if (localStorage.getItem('agus-sound') === 'off') soundOn = false; } catch (e) {}
+function initAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = soundOn ? 0.5 : 0; master.connect(AC.destination);
+    sfxBus = AC.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
+    musicBus = AC.createGain(); musicBus.gain.value = 0.2; musicBus.connect(master);
+  } catch (e) { AC = null; }
+}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function tone(f, dur, type, vol, when, bus, slide) {
+  if (!AC) return;
+  const t0 = when || AC.currentTime;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+  g.gain.setValueAtTime(vol || 0.2, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(bus || sfxBus); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const SFX = {
+  jump: () => tone(330, 0.16, 'square', 0.16, 0, 0, 760),
+  gem: () => { if (!AC) return; const t = AC.currentTime; tone(988, 0.08, 'square', 0.14, t); tone(1319, 0.18, 'square', 0.14, t + 0.07); },
+  block: () => { if (!AC) return; const t = AC.currentTime; tone(160, 0.08, 'triangle', 0.3, t); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.12, 'square', 0.1, t + 0.05 + i * 0.06)); },
+  thud: () => tone(140, 0.08, 'triangle', 0.25),
+  stomp: () => tone(420, 0.12, 'square', 0.16, 0, 0, 120),
+  hurt: () => tone(220, 0.2, 'sawtooth', 0.12, 0, 0, 90),
+  sign: () => { if (!AC) return; const t = AC.currentTime; tone(659, 0.07, 'triangle', 0.18, t); tone(880, 0.12, 'triangle', 0.18, t + 0.06); },
+  levelUp: () => { if (!AC) return; const t = AC.currentTime; [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.1, 'square', 0.12, t + i * 0.06)); },
+  win: () => { if (!AC) return; const t = AC.currentTime; [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.18, 'square', 0.13, t + i * 0.11)); }
+};
+// 4-bar loop, C – Am – F – G, eighth notes at 140 bpm. Original melody.
+const MEL = [76,79,84,79,76,79,81,79, 76,81,84,81,76,72,74,76, 77,81,84,81,79,77,76,77, 79,83,86,83,81,79,77,74];
+const MEL_B = [72,0,76,0,79,0,76,74, 72,0,76,0,81,79,76,0, 77,0,81,0,84,81,79,77, 79,0,83,0,86,0,83,0];
+const ROOTS = [48, 45, 41, 43];
+const STEP = 60 / 140 / 2;
+function scheduleMusic() {
+  if (!AC) return;
+  while (nextNote < AC.currentTime + 0.15) {
+    const bar = Math.floor(step / 8) % 4, i = step % 32, loop = Math.floor(step / 32) % 2;
+    const m = (loop ? MEL_B : MEL)[i];
+    if (m) tone(mtof(m), STEP * 0.85, 'square', 0.09, nextNote, musicBus);
+    const r = ROOTS[bar] + ((step % 2) ? 12 : 0);
+    tone(mtof(r), STEP * 0.9, 'triangle', 0.22, nextNote, musicBus);
+    nextNote += STEP; step++;
+  }
+}
+// Main theme: ElevenLabs track published next to the page. If it can't load, the synth loop above plays instead.
+const musicBytes = fetch('music.mp3').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+let musicStarted = false;
+function startMusic() {
+  if (!AC || musicStarted) return;
+  musicStarted = true;
+  musicBytes
+    .then(bytes => bytes ? new Promise((res, rej) => AC.decodeAudioData(bytes, res, rej)) : null)
+    .catch(() => null)
+    .then(buf => {
+      if (buf) {
+        musicBus.gain.value = 0.6;
+        const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(musicBus); src.start();
+      } else {
+        nextNote = AC.currentTime + 0.05; musicTimer = setInterval(scheduleMusic, 30);
+      }
+    });
+}
+function setSound(on) {
+  soundOn = on;
+  try { localStorage.setItem('agus-sound', on ? 'on' : 'off'); } catch (e) {}
+  if (master) master.gain.value = on ? 0.5 : 0;
+  document.getElementById('soundBtn').textContent = on ? '♪ ON' : '♪ OFF';
+}
+
+/* ====================== INPUT ====================== */
+const keys = { left: false, right: false, jump: false };
+let prevJump = false, jumpLock = false;
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyZ: 'jump' };
+addEventListener('keydown', e => {
+  if (state === 'story') {
+    if (e.key === 'Enter' || e.key === 'Escape' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) advanceStory(); }
+    return;
+  }
+  if (state === 'card' && e.repeat) { e.preventDefault(); return; }
+  if (state === 'card' && (e.key === 'Enter' || e.key === 'Escape' || e.code === 'Space')) { e.preventDefault(); closeCard(); return; }
+  if (!$('cvScreen').hidden && e.key === 'Escape') { e.preventDefault(); closeCV(); return; }
+  if (state === 'start' && e.key === 'Enter' && document.activeElement === document.body) { e.preventDefault(); startGame(); return; }
+  if (state === 'play' && (e.key === 'Enter' || e.code === 'ArrowDown' || e.code === 'KeyS') && lastJob) { e.preventDefault(); openJob(lastJob); return; }
+  const k = KEYMAP[e.code];
+  if (k && state === 'play') { e.preventDefault(); keys[k] = true; }
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) { keys[k] = false; if (k === 'jump') jumpLock = false; } });
+addEventListener('blur', () => { keys.left = keys.right = keys.jump = false; });
+document.querySelectorAll('#pad button').forEach(btn => {
+  const k = btn.dataset.key;
+  const on = e => { e.preventDefault(); initAudio(); keys[k] = true; btn.classList.add('on'); try { btn.setPointerCapture(e.pointerId); } catch (_) {} };
+  const off = e => { e.preventDefault(); keys[k] = false; if (k === 'jump') jumpLock = false; btn.classList.remove('on'); };
+  btn.addEventListener('pointerdown', on); btn.addEventListener('pointerup', off); btn.addEventListener('pointercancel', off); btn.addEventListener('lostpointercapture', off);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+/* ====================== PHYSICS ====================== */
+function isSolid(tx, ty) {
+  if (tx < 0 || tx >= COLS) return true;
+  if (ty < 0 || ty >= ROWS) return false;
+  if (map[ty * COLS + tx]) return true;
+  const b = blockMap.get(tx + ',' + ty);
+  return !!(b && b.revealed);
+}
+function moveX() {
+  P.x += P.vx;
+  const top = Math.floor(P.y / T), bot = Math.floor((P.y + P.h - 1) / T);
+  if (P.vx > 0) { const tx = Math.floor((P.x + P.w - 1) / T); for (let ty = top; ty <= bot; ty++) if (isSolid(tx, ty)) { P.x = tx * T - P.w; P.vx = 0; break; } }
+  else if (P.vx < 0) { const tx = Math.floor(P.x / T); for (let ty = top; ty <= bot; ty++) if (isSolid(tx, ty)) { P.x = (tx + 1) * T; P.vx = 0; break; } }
+}
+function moveY() {
+  P.y += P.vy; P.onGround = false;
+  const l = Math.floor(P.x / T), r = Math.floor((P.x + P.w - 1) / T);
+  if (P.vy > 0) {
+    const ty = Math.floor((P.y + P.h - 1) / T);
+    for (let tx = l; tx <= r; tx++) if (isSolid(tx, ty)) { P.y = ty * T - P.h; P.vy = 0; P.onGround = true; break; }
+  } else if (P.vy < 0) {
+    const ty = Math.floor(P.y / T); let best = null, bestD = 1e9;
+    for (let tx = l; tx <= r; tx++) {
+      const b = blockMap.get(tx + ',' + ty);
+      if (isSolid(tx, ty) || (b && !b.revealed)) { const d = Math.abs((tx * T + 8) - (P.x + P.w / 2)); if (d < bestD) { bestD = d; best = { tx, b }; } }
+    }
+    if (best) { P.y = (ty + 1) * T; P.vy = 0.5; if (best.b) hitBlock(best.b); else SFX.thud(); }
+  }
+}
+function hitBlock(b) {
+  b.bump = 10;
+  if (!b.revealed) { b.revealed = true; addFloater(b.x * T + 8, b.y * T - 4, L().found, '#ffc94a'); }
+  if (!b.used) {
+    b.used = true; SFX.block();
+    if (b.kind !== 'info') { eggs++; updateCounts(); renderLive('e' + b.id); burst(b.x * T + 8, b.y * T, '#ffc94a'); }
+    else burst(b.x * T + 8, b.y * T, '#3fd0c9');
+  } else SFX.thud();
+  pendingCard = { b, t: 14 };
+}
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+function setStage(n) {
+  const nh = HERO_STAGES[n].h;
+  P.y -= nh - P.h; P.h = nh; P.stage = n;
+  if (n > P.maxStage) {
+    P.maxStage = n; P.glow = 40; SFX.levelUp();
+    addFloater(P.x + P.w / 2, P.y - 14, 'LEVEL UP!', '#ffc94a');
+    addFloater(P.x + P.w / 2, P.y - 4, STAGE_NAMES[lang][n].toUpperCase(), '#f4efe2');
+    for (let i = 0; i < 3; i++) burst(P.x + P.w / 2, P.y + P.h / 2, i % 2 ? '#ffc94a' : '#3fd0c9');
+  }
+}
+
+/* ====================== FX ====================== */
+function addFloater(x, y, text, color) { floaters.push({ x, y, text, color, life: 70 }); }
+function burst(x, y, color) { for (let i = 0; i < 10; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 2.4, vy: -Math.random() * 2.5 - 0.5, life: 30 + Math.random() * 15, color }); }
+
+/* ====================== UPDATE ====================== */
+function update() {
+  frame++;
+  if (state !== 'play') return;
+  const jumpEdge = keys.jump && !prevJump && !jumpLock; prevJump = keys.jump;
+  if (P.stun > 0) P.stun--;
+  const left = keys.left && !P.stun, right = keys.right && !P.stun;
+  const acc = P.onGround ? 0.28 : 0.18, max = 2.3;
+  if (left && !right) { P.vx = Math.max(P.vx - acc, -max); P.face = -1; }
+  else if (right && !left) { P.vx = Math.min(P.vx + acc, max); P.face = 1; }
+  else if (!P.stun) { P.vx *= P.onGround ? 0.72 : 0.95; if (Math.abs(P.vx) < 0.05) P.vx = 0; }
+  if (P.onGround) P.coyote = 6; else if (P.coyote > 0) P.coyote--;
+  if (jumpEdge) P.jumpBuf = 7; else if (P.jumpBuf > 0) P.jumpBuf--;
+  if (P.jumpBuf > 0 && P.coyote > 0) { P.vy = -6.6; P.coyote = 0; P.jumpBuf = 0; SFX.jump(); }
+  if (!keys.jump && P.vy < -2.6) P.vy = -2.6;
+  P.vy = Math.min(P.vy + 0.34, 7);
+  moveX(); moveY();
+  if (P.inv > 0) P.inv--;
+  P.anim += Math.abs(P.vx) * 0.12;
+
+  blocks.forEach(b => { if (b.bump > 0) b.bump--; });
+  if (pendingCard && --pendingCard.t <= 0) { const b = pendingCard.b; pendingCard = null; openCard(b); }
+
+  // gems
+  const pb = { x: P.x, y: P.y, w: P.w, h: P.h };
+  gems.forEach(g => {
+    if (!g.got && overlap(pb, { x: g.x, y: g.y, w: 8, h: 10 })) {
+      g.got = true; skills++; updateCounts(); renderLive('g' + g.x); SFX.gem(); addFloater(g.x + 4, g.y - 2, (lang === 'es' ? g.es : g.en).toUpperCase(), '#3fd0c9'); burst(g.x + 4, g.y + 5, '#3fd0c9');
+    }
+  });
+
+  // enemies
+  enemies.forEach(e => {
+    if (!e.alive) { if (e.squash > 0) e.squash--; return; }
+    e.x += e.vx; if (e.x < e.min || e.x > e.max) { e.vx *= -1; e.x = Math.max(e.min, Math.min(e.max, e.x)); }
+    const eb = { x: e.x + 1, y: e.y + 2, w: 12, h: 8 };
+    if (overlap(pb, eb)) {
+      if (P.vy > 0 && (P.y + P.h) - e.y < 9) { e.alive = false; e.squash = 30; P.vy = -4.8; SFX.stomp(); addFloater(e.x + 7, e.y - 6, L().bugFixed, '#ff6b8b'); burst(e.x + 7, e.y + 4, '#ff6b8b'); }
+      else if (!P.inv) { const dir = (P.x + P.w / 2) < (e.x + 7) ? -1 : 1; P.vx = dir * 3; P.vy = -3.2; P.inv = 70; P.stun = 14; SFX.hurt(); }
+    }
+  });
+
+  // signs
+  signs.forEach(s => {
+    const sx = s.x * T;
+    if (!s.passed && P.x > sx) { s.passed = true; showJob(s); if (!unlocked.has(s.x)) { unlocked.add(s.x); renderLive('j' + s.x); } }
+    else if (s.passed && P.x < sx - 3 * T) s.passed = false;
+  });
+
+  // zone
+  const ptx = Math.floor((P.x + P.w / 2) / T);
+  const zi = ZONES.findIndex(z => ptx >= z.from && ptx < z.to);
+  if (zi !== -1 && zi !== zoneIdx) { zoneIdx = zi; renderZone(); if (zi !== P.stage) setStage(zi); if (zi > storyMax) openStory(zi); }
+  if (P.glow > 0) P.glow--;
+
+  // camera
+  const target = Math.max(0, Math.min(COLS * T - VW, P.x - VW * 0.4));
+  camX += (target - camX) * 0.12;
+
+  // fx
+  floaters.forEach(f => { f.y -= 0.4; f.life--; }); floaters = floaters.filter(f => f.life > 0);
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--; }); particles = particles.filter(p => p.life > 0);
+  if (frame % 50 === 0) { const hb = blocks.find(b => !b.revealed); if (hb) particles.push({ x: hb.x * T + 4 + Math.random() * 8, y: hb.y * T + 8, vx: 0, vy: -0.3, life: 40, color: '#fff6c8' }); }
+
+  // goal
+  if (!ended && P.x >= GOAL_X * T) { ended = true; SFX.win(); setTimeout(openEnd, 600); }
+}
+
+/* ====================== RENDER ====================== */
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function grad(top, bot) { const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, top); g.addColorStop(1, bot); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
+function repeat(width, parallax, fn) {
+  const off = camX * parallax, start = Math.floor(off / width) - 1, end = Math.ceil((off + VW) / width) + 1;
+  for (let i = start; i <= end; i++) fn(i * width - off, i);
+}
+function stars(seed, n, twinkle) {
+  for (let i = 0; i < n; i++) {
+    const x = ((hash(i + seed) * 900 - camX * 0.05) % VW + VW) % VW, y = hash(i * 3.1 + seed) * 120;
+    const a = twinkle && !reduceMotion ? 0.4 + 0.6 * Math.abs(Math.sin(frame * 0.03 + i)) : 0.8;
+    ctx.fillStyle = `rgba(255,255,240,${a})`; ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+  }
+}
+function skyline(parallax, width, color, minH, maxH, seed, windows, winColor) {
+  repeat(width, parallax, (x0, i) => {
+    let x = x0;
+    for (let k = 0; x < x0 + width; k++) {
+      const w = 18 + Math.floor(hash(i * 13 + k + seed) * 26), h = minH + Math.floor(hash(i * 7 + k * 3 + seed) * (maxH - minH));
+      ctx.fillStyle = color; ctx.fillRect(Math.floor(x), 192 - h, w - 2, h);
+      if (windows) {
+        // Each window belongs to its building (not to the screen position), so it doesn't flicker when the camera moves.
+        // About one in eight switches on/off very slowly, every 7–17 seconds.
+        ctx.fillStyle = winColor;
+        let row = 0;
+        for (let wy = 192 - h + 5; wy < 186; wy += 7, row++) {
+          let col = 0;
+          for (let wx = x + 3; wx < x + w - 5; wx += 5, col++) {
+            const id = i * 977 + k * 131 + row * 17 + col * 7 + seed;
+            let on = hash(id) > 0.55;
+            if (!reduceMotion && hash(id * 1.3 + 5) > 0.88) {
+              const period = 420 + Math.floor(hash(id * 2.1) * 600);
+              if (Math.floor((frame + hash(id * 3.7) * period) / period) % 2) on = !on;
+            }
+            if (on) ctx.fillRect(Math.floor(wx), wy, 2, 3);
+          }
+        }
+      }
+      x += w;
+    }
+  });
+}
+
+const BG = [
+  // 0 · Montevideo morning: rambla, sea, the old tower
+  () => {
+    grad('#79c4ef', '#ffe0b5');
+    ctx.fillStyle = '#fff1c9'; ctx.beginPath(); ctx.arc(310 - camX * 0.02, 52, 16, 0, Math.PI * 2); ctx.fill();
+    repeat(150, 0.12, (x, i) => { const y = 24 + (i % 3) * 16; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(x, y, 34, 6); ctx.fillRect(x + 6, y - 4, 20, 4); ctx.fillRect(x + 22, y + 6, 18, 3); });
+    ctx.fillStyle = '#3c7fb6'; ctx.fillRect(0, 150, VW, 42);
+    ctx.fillStyle = '#5b9cd0'; for (let i = 0; i < 12; i++) { const x = ((i * 47 - camX * 0.3) % VW + VW) % VW; ctx.fillRect(x, 158 + (i % 4) * 7, 14, 1); }
+    repeat(520, 0.25, (x) => {
+      ctx.fillStyle = '#9fb6c9';
+      for (let k = 0; k < 9; k++) { const h = 20 + Math.floor(hash(k + 3) * 28); ctx.fillRect(x + k * 26, 150 - h, 22, h); }
+      // stepped tower
+      const tx = x + 300; ctx.fillStyle = '#8aa3b8';
+      ctx.fillRect(tx, 60, 30, 90); ctx.fillRect(tx + 6, 44, 18, 16); ctx.fillRect(tx + 10, 32, 10, 12); ctx.fillRect(tx + 14, 20, 2, 12);
+      ctx.fillStyle = '#b9cad8'; for (let wy = 66; wy < 146; wy += 8) for (let wx = tx + 4; wx < tx + 28; wx += 6) ctx.fillRect(wx, wy, 2, 3);
+    });
+    ctx.fillStyle = '#d9c6a3'; ctx.fillRect(0, 180, VW, 12);
+    ctx.fillStyle = '#c2ad88'; ctx.fillRect(0, 180, VW, 2);
+    repeat(96, 0.6, (x) => { ctx.fillStyle = '#2f4b5e'; ctx.fillRect(x, 140, 2, 40); ctx.fillRect(x - 4, 138, 10, 3); ctx.fillStyle = '#fff3c4'; ctx.fillRect(x - 2, 141, 6, 2); });
+  },
+  // 1 · Startup dusk
+  () => {
+    grad('#2d1e5c', '#f28c64');
+    ctx.fillStyle = 'rgba(255,214,150,.85)'; ctx.beginPath(); ctx.arc(110 - camX * 0.02, 150, 26, 0, Math.PI * 2); ctx.fill();
+    skyline(0.2, 400, '#5a3d80', 40, 110, 11, false);
+    skyline(0.45, 360, '#2a1d47', 30, 90, 29, true, '#ffd36e');
+  },
+  // 2 · Tech night with growth charts
+  () => {
+    grad('#070b1f', '#1a2a5e'); stars(5, 70, true);
+    skyline(0.2, 420, '#141f45', 50, 120, 41, true, 'rgba(63,208,201,.55)');
+    repeat(560, 0.4, (x) => {
+      const bx = x + 120; ctx.fillStyle = '#0d1430'; ctx.fillRect(bx, 70, 110, 70); ctx.fillStyle = '#3fd0c9'; ctx.fillRect(bx, 70, 110, 2); ctx.fillRect(bx + 54, 140, 2, 52);
+      const hs = [10, 16, 14, 24, 30, 38, 52];
+      hs.forEach((h, i) => { ctx.fillStyle = i === hs.length - 1 ? '#ffc94a' : '#2f8f8a'; ctx.fillRect(bx + 8 + i * 14, 134 - h, 9, h); });
+      ctx.strokeStyle = '#ffc94a'; ctx.lineWidth = 1; ctx.beginPath(); hs.forEach((h, i) => { const px = bx + 12 + i * 14, py = 130 - h; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
+    });
+    skyline(0.55, 380, '#0b1129', 24, 70, 77, true, 'rgba(255,201,74,.45)');
+  },
+  // 3 · Campus afternoon
+  () => {
+    grad('#ffd08a', '#ff9f7a');
+    repeat(300, 0.12, (x, i) => { ctx.fillStyle = '#e48a6c'; ctx.beginPath(); ctx.ellipse(x + 150, 192, 170, 60 + (i % 2) * 14, 0, Math.PI, 0); ctx.fill(); });
+    repeat(480, 0.35, (x) => {
+      const bx = x + 140; ctx.fillStyle = '#b4584a'; ctx.fillRect(bx, 100, 200, 92);
+      ctx.fillStyle = '#f3d6b8'; ctx.beginPath(); ctx.moveTo(bx - 8, 100); ctx.lineTo(bx + 100, 70); ctx.lineTo(bx + 208, 100); ctx.closePath(); ctx.fill();
+      for (let c = 0; c < 8; c++) ctx.fillRect(bx + 10 + c * 25, 108, 6, 84);
+      ctx.fillStyle = '#26443a'; ctx.fillRect(bx - 120, 120, 70, 44); ctx.fillStyle = '#7b4a2a'; ctx.fillRect(bx - 122, 118, 74, 3); ctx.fillRect(bx - 90, 164, 4, 28);
+      ctx.fillStyle = '#e8f0e0'; ctx.font = '8px "Silkscreen", monospace'; ctx.fillText('CTR ↑ CAC ↓', bx - 114, 136); ctx.fillText('ROI = ★', bx - 110, 152);
+    });
+    repeat(130, 0.6, (x) => { ctx.fillStyle = '#5a3a24'; ctx.fillRect(x + 20, 160, 4, 32); ctx.fillStyle = '#3f7d4e'; ctx.beginPath(); ctx.arc(x + 22, 152, 16, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4f9660'; ctx.beginPath(); ctx.arc(x + 17, 147, 8, 0, Math.PI * 2); ctx.fill(); });
+  },
+  // 4 · Entertainment night: spotlights, skyline, marquee
+  () => {
+    grad('#12051f', '#4a1252'); stars(9, 50, true);
+    const tt = reduceMotion ? 0 : frame * 0.012;
+    [[60, 0], [200, 2], [330, 4]].forEach(([bx, ph]) => {
+      const a = Math.sin(tt + ph) * 0.45;
+      ctx.fillStyle = 'rgba(255,236,170,.10)'; ctx.beginPath(); ctx.moveTo(bx, 200);
+      ctx.lineTo(bx + Math.sin(a - 0.08) * 260, 200 - Math.cos(a - 0.08) * 260); ctx.lineTo(bx + Math.sin(a + 0.08) * 260, 200 - Math.cos(a + 0.08) * 260); ctx.closePath(); ctx.fill();
+    });
+    skyline(0.2, 440, '#2a1238', 40, 120, 63, true, 'rgba(255,201,74,.4)');
+    repeat(600, 0.5, (x) => {
+      const mx = x + 200; ctx.fillStyle = '#1b0a26'; ctx.fillRect(mx, 110, 150, 82);
+      ctx.fillStyle = '#c8243f'; ctx.fillRect(mx + 10, 96, 130, 26);
+      ctx.fillStyle = '#ffc94a'; for (let b = 0; b < 16; b++) { const on = reduceMotion || (Math.floor(frame / 30) + b) % 3; if (on) { ctx.fillRect(mx + 12 + b * 8, 98, 2, 2); ctx.fillRect(mx + 12 + b * 8, 118, 2, 2); } }
+      ctx.fillStyle = '#fff3d6'; ctx.font = '10px "Silkscreen", monospace'; ctx.fillText('NOW SHOWING', mx + 38, 113);
+      ctx.fillStyle = '#3a1a48'; ctx.fillRect(mx + 55, 150, 40, 42);
+    });
+  }
+];
+
+const GROUND_PAL = [
+  { top: '#5cbf4a', topDark: '#3f9a33', fill: '#b8794a', dot: '#9a5f36', brick: '#c9733e', brickLine: '#8d4a22' },
+  { top: '#b1a9c0', topDark: '#8a83a0', fill: '#6d6680', dot: '#5a5470', brick: '#8f5fb0', brickLine: '#5b3878' },
+  { top: '#3fd0c9', topDark: '#1f8f8a', fill: '#1e2850', dot: '#2a3768', brick: '#2f4a8a', brickLine: '#3fd0c9' },
+  { top: '#e9b26a', topDark: '#b8823c', fill: '#a8543f', dot: '#8a4232', brick: '#c46a4a', brickLine: '#7d3a28' },
+  { top: '#c8243f', topDark: '#8e1229', fill: '#1a0d22', dot: '#2c1638', brick: '#4a1a5a', brickLine: '#ffc94a' }
+];
+const zoneOf = tx => { for (let i = 0; i < ZONES.length; i++) if (tx < ZONES[i].to) return i; return ZONES.length - 1; };
+
+function drawTile(v, tx, ty, sx, sy) {
+  const p = GROUND_PAL[zoneOf(tx)];
+  if (v === 1) {
+    ctx.fillStyle = p.fill; ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = p.dot; ctx.fillRect(sx + (tx * 5) % 12 + 1, sy + 6 + (ty % 2) * 4, 2, 2); ctx.fillRect(sx + (tx * 11) % 10 + 3, sy + 12, 2, 1);
+    if (ty === GROUND) { ctx.fillStyle = p.top; ctx.fillRect(sx, sy, T, 4); ctx.fillStyle = p.topDark; ctx.fillRect(sx, sy + 4, T, 1); if (tx % 2) ctx.fillRect(sx + 4, sy + 1, 2, 1); }
+  } else if (v === 2) {
+    ctx.fillStyle = p.brick; ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = p.brickLine; ctx.fillRect(sx, sy, T, 1); ctx.fillRect(sx, sy + 7, T, 1); ctx.fillRect(sx, sy + 15, T, 1);
+    ctx.fillRect(sx + 7, sy, 1, 7); ctx.fillRect(sx + 3, sy + 8, 1, 7); ctx.fillRect(sx + 12, sy + 8, 1, 7);
+  } else if (v === 3) {
+    ctx.fillStyle = p.brick; ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(sx + 1, sy + 1, T - 2, 2); ctx.fillRect(sx + 1, sy + 1, 2, T - 2);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(sx + 1, sy + T - 3, T - 2, 2); ctx.fillRect(sx + T - 3, sy + 1, 2, T - 2);
+  }
+}
+
+const STAR5 = ['..#..', '.###.', '#####', '.###.', '.#.#.'];
+function drawBlock(b) {
+  if (!b.revealed) return;
+  const sx = Math.round(b.x * T - camX), sy = b.y * T - (b.bump > 0 ? Math.round(Math.sin(b.bump / 10 * Math.PI) * 4) : 0);
+  if (sx < -T || sx > VW) return;
+  const egg = b.kind !== 'info';
+  const used = b.used;
+  const face = used ? (egg ? '#b59a52' : '#5c9e9a') : (egg ? '#ffc94a' : '#3fd0c9');
+  const edge = used ? '#5c4a24' : (egg ? '#8a5a00' : '#0f5d59');
+  ctx.fillStyle = edge; ctx.fillRect(sx, sy, T, T);
+  ctx.fillStyle = face; ctx.fillRect(sx + 1, sy + 1, T - 2, T - 2);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(sx + 1, sy + 1, T - 2, 1);
+  ctx.fillStyle = edge; [[2, 2], [13, 2], [2, 13], [13, 13]].forEach(([x, y]) => ctx.fillRect(sx + x, sy + y, 1, 1));
+  ctx.fillStyle = used ? 'rgba(0,0,0,.35)' : (egg ? '#7a3f00' : '#063a37');
+  if (egg) { STAR5.forEach((r, y) => { for (let x = 0; x < 5; x++) if (r[x] === '#') ctx.fillRect(sx + 4 + x * 1.6 | 0, sy + 4 + y * 1.6 | 0, 2, 2); }); }
+  else { ctx.fillRect(sx + 7, sy + 3, 2, 2); ctx.fillRect(sx + 7, sy + 6, 2, 7); ctx.fillRect(sx + 6, sy + 6, 1, 1); ctx.fillRect(sx + 6, sy + 12, 4, 1); }
+  if (!used && !reduceMotion && (frame + b.x * 7) % 90 < 6) { ctx.fillStyle = '#fff'; ctx.fillRect(sx + 3, sy + 3, 2, 2); }
+}
+
+function drawSign(s) {
+  const sx = Math.round(s.x * T - camX); if (sx < -40 || sx > VW + 10) return;
+  const by = GROUND * T;
+  ctx.fillStyle = '#5a3a24'; ctx.fillRect(sx + 6, by - 30, 3, 30);
+  const w = 30, bx = sx + 7 - w / 2, top = by - 44;
+  ctx.fillStyle = '#2a1a10'; ctx.fillRect(bx - 1, top - 1, w + 2, 16);
+  ctx.fillStyle = s.kind === 'edu' ? '#d9f4f2' : '#f6e7bd'; ctx.fillRect(bx, top, w, 14);
+  ctx.fillStyle = s.kind === 'edu' ? '#0f5d59' : '#5a3a00'; ctx.font = '8px "Silkscreen", monospace'; ctx.textAlign = 'center';
+  ctx.fillText(s.year, bx + w / 2, top + 10); ctx.textAlign = 'left';
+  // small icon: briefcase (work) or cap (edu)
+  ctx.fillStyle = s.kind === 'edu' ? '#3fd0c9' : '#ffc94a';
+  if (s.kind === 'edu') { ctx.fillRect(sx + 2, top - 6, 11, 2); ctx.fillRect(sx + 5, top - 4, 5, 2); }
+  else { ctx.fillRect(sx + 3, top - 6, 9, 5); ctx.fillStyle = '#2a1a10'; ctx.fillRect(sx + 6, top - 8, 3, 2); }
+}
+
+function drawGoal() {
+  const sx = Math.round(GOAL_X * T - camX); if (sx < -60 || sx > VW + 20) return;
+  const by = GROUND * T;
+  ctx.fillStyle = '#e8e2d0'; ctx.fillRect(sx + 7, by - 130, 3, 130);
+  ctx.fillStyle = '#ffc94a'; ctx.beginPath(); ctx.arc(sx + 8.5, by - 132, 4, 0, Math.PI * 2); ctx.fill();
+  const wave = reduceMotion ? 0 : Math.sin(frame * 0.1) * 2;
+  ctx.fillStyle = '#ffc94a'; ctx.beginPath(); ctx.moveTo(sx + 10, by - 126); ctx.lineTo(sx + 44, by - 116 + wave); ctx.lineTo(sx + 10, by - 104); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5a2d00'; ctx.font = 'bold 10px "Silkscreen", monospace'; ctx.fillText('AM', sx + 14, by - 112);
+  ctx.fillStyle = '#2a1a10'; ctx.fillRect(sx - 6, by - 8, 30, 8);
+}
+
+function drawGem(g) {
+  if (g.got) return;
+  const sx = Math.round(g.x - camX), sy = Math.round(g.y + (reduceMotion ? 0 : Math.sin(frame * 0.08 + g.x) * 1.5));
+  if (sx < -10 || sx > VW + 10) return;
+  const w = reduceMotion ? 8 : Math.max(2, Math.round(Math.abs(Math.cos(frame * 0.06 + g.x * 0.1)) * 8));
+  const cx = sx + 4;
+  ctx.fillStyle = '#0f5d59'; ctx.beginPath(); ctx.moveTo(cx, sy - 1); ctx.lineTo(cx + w / 2 + 1, sy + 5); ctx.lineTo(cx, sy + 11); ctx.lineTo(cx - w / 2 - 1, sy + 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3fd0c9'; ctx.beginPath(); ctx.moveTo(cx, sy); ctx.lineTo(cx + w / 2, sy + 5); ctx.lineTo(cx, sy + 10); ctx.lineTo(cx - w / 2, sy + 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#d9fffb'; ctx.fillRect(cx - 1, sy + 2, 1, 3);
+}
+
+function drawPlayer() {
+  if (P.inv && Math.floor(P.inv / 4) % 2) return;
+  const H = HERO_STAGES[P.stage];
+  let spr = H.idle;
+  if (!P.onGround) spr = H.jump; else if (Math.abs(P.vx) > 0.3) spr = Math.floor(P.anim) % 2 ? H.run1 : H.run2;
+  const sx = Math.round(P.x - camX) - 1, sy = Math.round(P.y);
+  if (P.glow > 0) { ctx.fillStyle = `rgba(255,201,74,${(P.glow / 40) * 0.45})`; ctx.fillRect(sx - 3, sy - 3, 18, P.h + 6); }
+  ctx.save();
+  if (P.face < 0) { ctx.translate(sx + 12, sy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0); }
+  else ctx.drawImage(spr, sx, sy);
+  ctx.restore();
+}
+
+function render() {
+  const cx = camX + VW / 2, ctile = cx / T;
+  let z = zoneOf(Math.floor(ctile));
+  BG[z]();
+  // cross-fade into the next zone near the boundary
+  const nz = z + 1;
+  if (nz < ZONES.length) {
+    const d = ZONES[z].to * T - cx; const fade = 180;
+    if (d < fade) { ctx.save(); ctx.globalAlpha = 1 - Math.max(0, d) / fade; BG[nz](); ctx.restore(); }
+  }
+  const t0 = Math.max(0, Math.floor(camX / T)), t1 = Math.min(COLS - 1, Math.ceil((camX + VW) / T));
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = t0; tx <= t1; tx++) { const v = map[ty * COLS + tx]; if (v) drawTile(v, tx, ty, Math.round(tx * T - camX), ty * T); }
+  signs.forEach(drawSign);
+  drawGoal();
+  blocks.forEach(drawBlock);
+  gems.forEach(drawGem);
+  enemies.forEach(e => {
+    const sx = Math.round(e.x - camX); if (sx < -20 || sx > VW + 20) return;
+    if (!e.alive) { if (e.squash > 0) { ctx.fillStyle = '#e5484d'; ctx.fillRect(sx, e.y + 7, 13, 3); } return; }
+    ctx.save(); if (e.vx > 0) { ctx.translate(sx + 14, e.y); ctx.scale(-1, 1); ctx.drawImage(BUG[Math.floor(frame / 10) % 2], 0, 0); } else ctx.drawImage(BUG[Math.floor(frame / 10) % 2], sx, e.y); ctx.restore();
+  });
+  drawPlayer();
+  particles.forEach(p => { ctx.fillStyle = p.color; ctx.globalAlpha = Math.min(1, p.life / 20); ctx.fillRect(Math.round(p.x - camX), Math.round(p.y), 2, 2); });
+  ctx.globalAlpha = 1;
+  ctx.font = '8px "Silkscreen", monospace'; ctx.textAlign = 'center';
+  floaters.forEach(f => { const x = Math.round(f.x - camX), y = Math.round(f.y); ctx.globalAlpha = Math.min(1, f.life / 25); ctx.fillStyle = '#120f1f'; ctx.fillText(f.text, x + 1, y + 1); ctx.fillStyle = f.color; ctx.fillText(f.text, x, y); });
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+}
+
+/* ====================== UI ====================== */
+const $ = id => document.getElementById(id);
+let toastTimer = null;
+function showJob(s) {
+  const d = s[lang];
+  const t = $('toast');
+  lastJob = s;
+  t.innerHTML = `<div class="t-kind">${s.kind === 'edu' ? L().edu : L().work}</div><div class="t-role"></div><div class="t-org"></div><div class="t-meta"></div><button type="button" class="t-more"></button>`;
+  t.querySelector('.t-role').textContent = d.role;
+  t.querySelector('.t-org').textContent = s.org;
+  t.querySelector('.t-meta').textContent = `${d.dates} · ${s.place}`;
+  t.querySelector('.t-more').textContent = L().details;
+  t.querySelector('.t-more').addEventListener('click', e => { e.stopPropagation(); openJob(s); });
+  t.classList.add('show'); SFX.sign();
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+function openJob(s) { if (state !== 'play') return; clearTimeout(toastTimer); $('toast').classList.remove('show'); openCard({ job: s }); }
+function renderZone() {
+  const z = ZONES[Math.max(0, zoneIdx)];
+  const yrs = lang === 'en' && z.yearsEn ? z.yearsEn : z.years;
+  $('zoneChip').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = yrs;
+  $('zoneChip').append(b, document.createTextNode(' · ' + z[lang]));
+}
+function updateCounts() {
+  $('eggCount').textContent = `★ ${eggs}/5`;
+  $('skillCount').textContent = `◆ ${skills}/16`;
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { const v = UI[lang][el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = UI[lang][el.dataset.i18nHtml]; });
+  document.querySelectorAll('.lang-pick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  $('langBtn').textContent = lang === 'es' ? 'EN' : 'ES';
+  $('langBtn').setAttribute('aria-label', lang === 'es' ? 'Switch to English' : 'Cambiar a español');
+  $('soundBtn').setAttribute('aria-label', L().sound);
+  renderZone();
+  if (!$('cvScreen').hidden) renderCV();
+  if (!$('endScreen').hidden) $('endBody').textContent = L().endBody(eggs, skills);
+  if (currentCard) fillCard(currentCard);
+  renderLive();
+  if (!$('story').hidden) {
+    $('storyWorld').textContent = storyHeader();
+    if (storyTimer) $('storyText').textContent = storyFull().slice(0, storyPos); else finishStory();
+    if (storyTimer) $('storyNext').textContent = L().skip;
+  }
+}
+function setLang(l) { lang = l; try { localStorage.setItem('agus-lang', l); } catch (e) {} applyLang(); }
+
+let currentCard = null, prevState = 'play';
+function fillCard(b) {
+  const tag = $('cardTag'), meta = $('cardMeta');
+  if (b.job) {
+    const j = b.job, d = j[lang];
+    tag.className = 'tag info'; tag.textContent = j.kind === 'edu' ? L().edu : L().work;
+    $('cardTitle').textContent = d.role;
+    meta.hidden = false; meta.textContent = `${j.org} · ${d.dates} (${d.dur}) · ${j.place}`;
+    $('cardBody').textContent = d.desc;
+    return;
+  }
+  meta.hidden = true;
+  const [title, body] = CARDS[b.id][lang];
+  const egg = b.kind !== 'info';
+  tag.className = 'tag ' + (egg ? 'egg' : 'info'); tag.textContent = egg ? '★ ' + L().egg : L().info;
+  $('cardTitle').textContent = title; $('cardBody').textContent = body;
+}
+function openCard(b) { currentCard = b; fillCard(b); state = 'card'; keys.left = keys.right = keys.jump = false; $('cardScreen').hidden = false; $('cardClose').focus(); }
+function closeCard() { $('cardScreen').hidden = true; currentCard = null; state = 'play'; jumpLock = true; prevJump = true; canvas.focus?.(); document.activeElement?.blur?.(); }
+
+function renderCV() {
+  const l = L(), en = lang === 'en';
+  const work = JOBS.filter(j => j.kind === 'work').slice().reverse();
+  const edu = JOBS.filter(j => j.kind === 'edu').slice().reverse();
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const li = j => `<li><div class="when">${esc(j[lang].dates)}<br>${esc(j[lang].dur)}</div><div class="what"><b>${esc(j[lang].role)}</b> · <span>${esc(j.org)}</span><small>${esc(j[lang].desc)} · ${esc(j.place)}</small></div></li>`;
+  const summary = en
+    ? 'Marketing leader with a strategic vision, focused on connecting brands with global audiences through tangible results. I lead multidisciplinary design, content and performance teams, aligning creative vision with revenue goals, and I move fluidly between data and performance and storytelling and brand building. Core expertise: marketing strategy, stakeholder management, brand development, lead generation, digital marketing, strategic planning and corporate communication.'
+    : 'Líder de marketing con visión estratégica, enfocado en conectar marcas con audiencias globales a través de resultados tangibles. Lidero equipos multidisciplinarios de diseño, contenido y performance, alineando la visión creativa con objetivos de revenue, y me muevo con fluidez entre los datos y la performance y el storytelling y la construcción de marca. Áreas de experticia: estrategia de marketing, gestión de stakeholders, desarrollo de marca, lead generation, marketing digital, planificación estratégica y comunicación corporativa.';
+  const eggIds = ['farmashop', 'pokemon', 'tresde', 'scripts', 'cineclub'];
+  $('cvPanel').innerHTML = `
+    <div class="cv-head">
+      <div><h2 id="cvName">Agustín Marinucci</h2>
+        <div class="sub">CMO &amp; Growth Marketer · B2B Demand Generation · Paid Media · SEO · Gamification · Marketing Professor</div>
+        <div class="loc">Montevideo, Uruguay</div></div>
+      <div class="btn-row"><button type="button" class="btn" id="cvPlay">${esc(state === 'start' ? l.play2 : l.back)}</button></div>
+    </div>
+    <section><h3>${l.summaryH}</h3><p>${esc(summary)}</p></section>
+    <section><h3>${l.expH}</h3><ul class="tl">${work.map(li).join('')}</ul></section>
+    <section><h3>${l.eduH}</h3><ul class="tl">${edu.map(li).join('')}</ul></section>
+    <section><h3>${l.skillsH}</h3><div class="pills">${SKILLS.map(s => `<span>${esc(en ? s[3] : s[2])}</span>`).join('')}</div></section>
+    <section><h3>${l.eggsH}</h3><ul class="eggs-list">${eggIds.map(id => `<li><b>${esc(CARDS[id][lang][0])}.</b> ${esc(CARDS[id][lang][1].replace(/^(Encontraste un bloque oculto\. |You found a hidden block\. )/, ''))}</li>`).join('')}</ul></section>
+    <section><h3>${l.contactH}</h3><div class="contact-row"><span class="mail" id="cvMail">${EMAIL}</span><button type="button" class="btn ghost" data-copy="cvMail">${esc(l.copy)}</button><a class="btn ghost" href="${LINKEDIN}" target="_blank" rel="noopener">LinkedIn ↗</a></div></section>`;
+  $('cvPlay').addEventListener('click', () => { if (state === 'start') { $('cvScreen').hidden = true; startGame(); } else closeCV(); });
+  bindCopy($('cvPanel'));
+}
+function openCV() { prevState = state; if (state === 'play') state = 'cv'; renderCV(); $('cvScreen').hidden = false; $('cvScreen').querySelector('.panel').scrollTop = 0; $('cvPlay').focus(); }
+function closeCV() { $('cvScreen').hidden = true; if (state === 'cv') { state = 'play'; jumpLock = true; } if (prevState === 'start') $('startScreen').hidden = false; }
+
+function bindCopy(root) {
+  root.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', () => {
+    const el = $(btn.dataset.copy);
+    const done = () => { const o = btn.textContent; btn.textContent = L().copied; setTimeout(() => (btn.textContent = L().copy), 1500); };
+    const select = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+    try { navigator.clipboard.writeText(EMAIL).then(done, select); } catch (e) { select(); }
+  }));
+}
+bindCopy(document);
+
+/* Live CV beside the game: locked entries fill in as you pass signposts, collect gems and find easter eggs */
+const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function renderLive(newKey) {
+  const body = $('clBody'); if (!body || !blocks) return;
+  const l = L();
+  const eggBlocks = blocks.filter(b => b.kind !== 'info');
+  const total = JOBS.length + SKILLS.length + eggBlocks.length;
+  const got = unlocked.size + gems.filter(g => g.got).length + eggBlocks.filter(b => b.used).length;
+  $('clTitle').textContent = got === total ? l.liveDone : l.liveTitle;
+  $('clProgress').textContent = `${got}/${total}`;
+  $('clBar').style.width = (got / total * 100) + '%';
+  const item = j => unlocked.has(j.x)
+    ? `<button type="button" class="cl-item${newKey === 'j' + j.x ? ' new' : ''}" data-job="${j.x}"><b>${escH(j[lang].role)}</b><span>${escH(j.org)}</span><small>${escH(j[lang].dates)}</small></button>`
+    : `<div class="cl-item lock">${escH(l.locked)} · ${(j[lang].dates.match(/\d{4}/) || [''])[0]}</div>`;
+  const gotGems = gems.filter(g => g.got), gotEggs = eggBlocks.filter(b => b.used);
+  body.innerHTML = `
+    <section class="cl-sec"><h4>${escH(l.expH)}</h4><div class="cl-list">${JOBS.filter(j => j.kind === 'work').map(item).join('')}</div></section>
+    <section class="cl-sec"><h4>${escH(l.eduH)}</h4><div class="cl-list">${JOBS.filter(j => j.kind === 'edu').map(item).join('')}</div></section>
+    <section class="cl-sec"><h4>${escH(l.skillsH)}</h4><div class="cl-pills">${gotGems.map(g => `<span class="cl-pill${newKey === 'g' + g.x ? ' new' : ''}">${escH(lang === 'es' ? g.es : g.en)}</span>`).join('')}${gotGems.length < gems.length ? `<span class="cl-more">${escH(l.toFind(gems.length - gotGems.length))}</span>` : ''}</div></section>
+    <section class="cl-sec"><h4>${escH(l.eggsH)}</h4><div class="cl-list">${gotEggs.map(b => `<div class="cl-item${newKey === 'e' + b.id ? ' new' : ''}"><b>★ ${escH(CARDS[b.id][lang][0])}</b></div>`).join('')}${gotEggs.length < eggBlocks.length ? `<span class="cl-more">${escH(l.toFind(eggBlocks.length - gotEggs.length))}</span>` : ''}</div></section>`;
+  body.querySelectorAll('[data-job]').forEach(btn => btn.addEventListener('click', () => {
+    const j = JOBS.find(x => String(x.x) === btn.dataset.job); btn.blur(); if (j) openJob(j);
+  }));
+  const fresh = body.querySelector('.new');
+  if (fresh) fresh.scrollIntoView({ block: 'nearest' });
+}
+
+/* World narration */
+let storyMax = -1, storyIdx = 0, storyPos = 0, storyTimer = null;
+function storyFull() { return STORY[lang][storyIdx]; }
+function storyHeader() { const z = ZONES[storyIdx]; return `· ${L().world} ${storyIdx + 1} · ${lang === 'en' && z.yearsEn ? z.yearsEn : z.years}`; }
+function openStory(i) {
+  storyMax = Math.max(storyMax, i); storyIdx = i; storyPos = 0;
+  state = 'story'; keys.left = keys.right = keys.jump = false;
+  const face = $('storyFace').getContext('2d'); face.imageSmoothingEnabled = false;
+  face.clearRect(0, 0, 32, 34); face.drawImage($('portrait'), 16, 13, 32, 34, 0, 0, 32, 34);
+  $('storyWorld').textContent = storyHeader();
+  $('storyText').textContent = '';
+  $('storyNext').textContent = L().skip;
+  $('story').hidden = false;
+  clearInterval(storyTimer);
+  if (reduceMotion) { finishStory(); }
+  else storyTimer = setInterval(() => {
+    storyPos += 2; $('storyText').textContent = storyFull().slice(0, storyPos);
+    if (storyPos % 6 === 0) tone(520 + (storyPos % 5) * 40, 0.03, 'square', 0.03);
+    if (storyPos >= storyFull().length) finishStory();
+  }, 22);
+  $('storyNext').focus();
+}
+function finishStory() { clearInterval(storyTimer); storyTimer = null; storyPos = storyFull().length; $('storyText').textContent = storyFull(); $('storyNext').textContent = L().go; }
+function advanceStory() {
+  if (storyTimer) { finishStory(); return; }
+  $('story').hidden = true; state = 'play'; jumpLock = true; prevJump = true; document.activeElement?.blur?.();
+}
+$('storyNext').addEventListener('click', e => { e.stopPropagation(); advanceStory(); });
+$('story').addEventListener('click', advanceStory);
+
+function openEnd() { state = 'end'; keys.left = keys.right = keys.jump = false; $('endBody').textContent = L().endBody(eggs, skills); $('endScreen').hidden = false; $('endCv').focus(); }
+
+function startGame() {
+  initAudio(); startMusic();
+  $('startScreen').hidden = true; state = 'play'; jumpLock = true; prevJump = true;
+  if (zoneIdx === -1) { zoneIdx = 0; renderZone(); }
+  document.activeElement?.blur?.();
+  if (storyMax < 0) openStory(0);
+}
+
+/* buttons */
+$('playBtn').addEventListener('click', startGame);
+$('quickBtn').addEventListener('click', () => { $('startScreen').hidden = true; prevState = 'start'; renderCV(); $('cvScreen').hidden = false; $('cvPlay').focus(); });
+document.querySelectorAll('.lang-pick button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+$('langBtn').addEventListener('click', () => { setLang(lang === 'es' ? 'en' : 'es'); $('langBtn').blur(); });
+$('soundBtn').addEventListener('click', () => { initAudio(); startMusic(); setSound(!soundOn); $('soundBtn').blur(); });
+$('cvBtn').addEventListener('click', () => { if (state === 'play') openCV(); $('cvBtn').blur(); });
+$('cardClose').addEventListener('click', closeCard);
+$('endCv').addEventListener('click', () => { $('endScreen').hidden = true; prevState = 'end'; renderCV(); $('cvScreen').hidden = false; state = 'cv'; });
+$('endReplay').addEventListener('click', () => { $('endScreen').hidden = true; resetWorld(); zoneIdx = 0; renderZone(); state = 'play'; jumpLock = true; });
+
+/* sizing */
+function fit() {
+  const app = $('app'), pad = $('pad');
+  const hint = document.querySelector('.rotate-hint');
+  const padH = (getComputedStyle(pad).display === 'none' ? 0 : pad.offsetHeight + 12) + (getComputedStyle(hint).display === 'none' ? 0 : hint.offsetHeight + 12);
+  const live = $('cvLive'), liveOn = getComputedStyle(live).display !== 'none';
+  const w = app.clientWidth - (liveOn ? live.offsetWidth + 14 : 0), h = app.clientHeight - padH;
+  const sw = Math.max(200, Math.min(w, h * VW / VH));
+  $('stage').style.width = sw + 'px';
+  if (liveOn) live.style.height = (sw * VH / VW) + 'px';
+}
+addEventListener('resize', fit);
+
+/* loop */
+let last = performance.now(), acc = 0;
+function loop(now) {
+  acc += Math.min(100, now - last); last = now;
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  render();
+  requestAnimationFrame(loop);
+}
+
+function boot(data) {
+  data = data || {};
+  if (data.lang === 'es' || data.lang === 'en') lang = data.lang;
+  resetWorld(data);
+  state = 'start';
+  if (data.started) { $('startScreen').hidden = true; state = 'play'; zoneIdx = -1; }
+  applyLang(); setSound(soundOn); fit();
+  requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot?.(() => ({ px: P.x, lang, started: state !== 'start' }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
