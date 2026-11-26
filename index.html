@@ -830,6 +830,8 @@ addEventListener('keydown', e => {
   if (state === 'start' && e.key === 'Enter' && document.activeElement === document.body) { e.preventDefault(); startGame(); return; }
   if (state === 'play' && (e.key === 'Enter' || e.code === 'ArrowDown' || e.code === 'KeyS') && lastJob) { e.preventDefault(); openJob(lastJob); return; }
   const k = KEYMAP[e.code];
+  // A jump key still held from closing a dialog (auto-repeat) must not trigger a jump.
+  if (k === 'jump' && e.repeat && !keys.jump) { e.preventDefault(); return; }
   if (k && state === 'play') { e.preventDefault(); keys[k] = true; }
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) { keys[k] = false; if (k === 'jump') jumpLock = false; } });
@@ -1274,7 +1276,7 @@ function fillCard(b) {
   $('cardTitle').textContent = title; $('cardBody').textContent = body;
 }
 function openCard(b) { currentCard = b; fillCard(b); state = 'card'; keys.left = keys.right = keys.jump = false; $('cardScreen').hidden = false; $('cardClose').focus(); }
-function closeCard() { $('cardScreen').hidden = true; currentCard = null; state = 'play'; jumpLock = true; prevJump = true; canvas.focus?.(); document.activeElement?.blur?.(); }
+function closeCard() { $('cardScreen').hidden = true; currentCard = null; state = 'play'; jumpLock = false; prevJump = true; canvas.focus?.(); document.activeElement?.blur?.(); }
 
 function renderCV() {
   const l = L(), en = lang === 'en';
@@ -1303,7 +1305,7 @@ function renderCV() {
   bindCopy($('cvPanel'));
 }
 function openCV() { prevState = state; if (state === 'play') state = 'cv'; renderCV(); $('cvScreen').hidden = false; $('cvScreen').querySelector('.panel').scrollTop = 0; $('cvPlay').focus(); }
-function closeCV() { $('cvScreen').hidden = true; if (state === 'cv') { state = 'play'; jumpLock = true; } if (prevState === 'start') $('startScreen').hidden = false; }
+function closeCV() { $('cvScreen').hidden = true; if (state === 'cv') { state = 'play'; jumpLock = false; } if (prevState === 'start') $('startScreen').hidden = false; }
 
 function bindCopy(root) {
   root.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', () => {
@@ -1367,7 +1369,7 @@ function openStory(i) {
 function finishStory() { clearInterval(storyTimer); storyTimer = null; storyPos = storyFull().length; $('storyText').textContent = storyFull(); $('storyNext').textContent = L().go; }
 function advanceStory() {
   if (storyTimer) { finishStory(); return; }
-  $('story').hidden = true; state = 'play'; jumpLock = true; prevJump = true; document.activeElement?.blur?.();
+  $('story').hidden = true; state = 'play'; jumpLock = false; prevJump = true; document.activeElement?.blur?.();
 }
 $('storyNext').addEventListener('click', e => { e.stopPropagation(); advanceStory(); });
 $('story').addEventListener('click', advanceStory);
@@ -1376,7 +1378,7 @@ function openEnd() { state = 'end'; keys.left = keys.right = keys.jump = false; 
 
 function startGame() {
   initAudio(); startMusic();
-  $('startScreen').hidden = true; state = 'play'; jumpLock = true; prevJump = true;
+  $('startScreen').hidden = true; state = 'play'; jumpLock = false; prevJump = true;
   if (zoneIdx === -1) { zoneIdx = 0; renderZone(); }
   document.activeElement?.blur?.();
   if (storyMax < 0) openStory(0);
@@ -1391,7 +1393,7 @@ $('soundBtn').addEventListener('click', () => { initAudio(); startMusic(); setSo
 $('cvBtn').addEventListener('click', () => { if (state === 'play') openCV(); $('cvBtn').blur(); });
 $('cardClose').addEventListener('click', closeCard);
 $('endCv').addEventListener('click', () => { $('endScreen').hidden = true; prevState = 'end'; renderCV(); $('cvScreen').hidden = false; state = 'cv'; });
-$('endReplay').addEventListener('click', () => { $('endScreen').hidden = true; resetWorld(); zoneIdx = 0; renderZone(); state = 'play'; jumpLock = true; });
+$('endReplay').addEventListener('click', () => { $('endScreen').hidden = true; resetWorld(); zoneIdx = 0; renderZone(); state = 'play'; jumpLock = false; });
 
 /* sizing */
 function fit() {
